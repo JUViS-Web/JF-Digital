@@ -1,9 +1,9 @@
-# JUVIS – Jugendfeuerwehr-Verwaltung
+# JF Digital – Jugendfeuerwehr-Verwaltung
 
-Wir bieten das volle Programm, alles was die Jugednfeuerwehr braucht. Kontakt: luca.schnieder@icloud.com
+Wir bieten das volle Programm, alles was die Jugendfeuerwehr braucht. Kontakt: luca.schnieder@icloud.com
 
 ## Web-Link
-https://juvis-web.github.io/JUViS/
+https://juvis-web.github.io/JF-Digital/
 
 ## Enthalten
 - Anmeldung
@@ -16,6 +16,6 @@ https://juvis-web.github.io/JUViS/
 - Kamera-QR-Scanner
 
 ## Support-Ticketsystem
-- Öffentliche Supportseite: https://juvis-web.github.io/JUViS/support/
+- Öffentliche Supportseite: https://juvis-web.github.io/JF-Digital/support/
 - Adminverwaltung: nach Anmeldung im Bereich „Support-Tickets“ (nur Administratoren)
 - Technische Dokumentation: [docs/support-ticket-system.md](docs/support-ticket-system.md)
