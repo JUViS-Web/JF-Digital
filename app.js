@@ -766,7 +766,16 @@ window.JUVIS_SERVICE_BOOK_UI.bindBackButton(showPage);
 
       if (error) throw error;
 
-      profile = data || { role: "member" };
+      if (!data || data.is_active === false) {
+        await sb.auth.signOut();
+        signingInUserId = null;
+        signedInUserId = null;
+        user = null;
+        profile = null;
+        msg("Dieses JUViS-Benutzerkonto ist deaktiviert oder nicht mehr freigeschaltet.", true);
+        return;
+      }
+      profile = data;
       window.JUVIS_PROFILE_UI?.show();
 
       window.JUVIS_PUSH_UI?.init({ supabase: sb, user: authUser }).catch(error => {
