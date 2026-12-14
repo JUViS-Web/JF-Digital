@@ -1267,7 +1267,8 @@
     <h2>Bekleidungs- und Spindscanner</h2>
     <p class="muted">Der Scanner erkennt JUV-K-… als Kleidung und JUV-S-… als Spind. Bei Ausgabe und Spindwechsel bleibt der zuletzt gescannte Ziel-Spind für weitere Kleidungsstücke ausgewählt.</p>
     <div class="scanner-actions" role="group" aria-label="Scan-Aktion">
-      <button type="button" class="secondary" data-scan-action="assign" aria-pressed="true">Kleidung zuordnen</button>
+      <button type="button" class="secondary" data-scan-action="lookup" aria-pressed="true">Nur scannen</button>
+      <button type="button" class="secondary" data-scan-action="assign" aria-pressed="false">Kleidung zuordnen</button>
       <button type="button" class="secondary" data-scan-action="move" aria-pressed="false">Spindwechsel</button>
       <button type="button" class="secondary" data-scan-action="return" aria-pressed="false">Rücknahme</button>
       <button type="button" class="secondary" data-scan-action="dispose" aria-pressed="false">Ausmustern</button>
@@ -1279,7 +1280,7 @@
     </div>
     <div id="qr-reader" class="qr-reader"></div>
     <div class="row scanner-actions">
-      <button type="button" id="startScan">Scanner starten</button>
+      <button type="button" id="startScan">Scannen</button>
       <button type="button" id="stopScan" class="secondary">Scanner stoppen</button>
     </div>
     <label for="manualCode">Code manuell eingeben</label>
@@ -1314,7 +1315,7 @@
   <script src="service-book-attendance-ui.js?v=event-decline-reason-20261206-1"></script>
   <script src="service-book-actions-ui.js"></script>
 <script src="documents-ui.js?v=roles-20261205-2"></script>
-<script src="scanner-ui.js?v=clothing-scan-20261207-2"></script>
+<script src="scanner-ui.js?v=scan-camera-fix-20261214-1"></script>
 <script src="locker-management.js?v=20261207-5"></script>
 <script src="awards-ui.js"></script>
 <script src="admin-ui.js?v=guardian-account-error-20261206-2"></script>
