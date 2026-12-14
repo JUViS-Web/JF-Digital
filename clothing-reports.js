@@ -28,7 +28,7 @@
     panel.id = "clothingReportsPanel";
     panel.innerHTML = `
       <div class="row row-space-between">
-        <div><h2>Bekleidung melden</h2><p class="muted">Melde ein Kleidungsstück, das zu klein ist oder verloren wurde.</p></div>
+        <div><h2>Bekleidung melden</h2><p class="muted">Melde ein Kleidungsstück, das nicht passt, verloren gegangen oder beschädigt ist.</p></div>
         <button type="button" class="secondary" id="clothingReportsRefresh">Aktualisieren</button>
       </div>
       <div id="clothingMemberReportArea">
@@ -38,7 +38,9 @@
           <label for="clothingReportReason">Meldegrund</label>
           <select id="clothingReportReason" required>
             <option value="too_small">Zu klein</option>
-            <option value="lost">Verloren</option>
+            <option value="too_large">Zu groß</option>
+            <option value="lost">Verloren gegangen</option>
+            <option value="damaged">Beschädigt</option>
           </select>
           <label for="clothingReportDescription">Zusätzliche Angaben (optional)</label>
           <textarea id="clothingReportDescription" maxlength="1000" rows="2" placeholder="z. B. benötigte Größe oder weitere Informationen"></textarea>
@@ -74,7 +76,7 @@
   }
 
   function reasonLabel(reason) {
-    return reason === "too_small" ? "Zu klein" : "Verloren";
+    return ({too_small:"Zu klein",too_large:"Zu groß",lost:"Verloren gegangen",damaged:"Beschädigt"})[reason] || "Unbekannt";
   }
 
   function dateLabel(value) {
@@ -208,7 +210,7 @@
     const clothingId = $("clothingReportItem").value;
     const reason = $("clothingReportReason").value;
     const description = $("clothingReportDescription").value.trim();
-    if (!clothingId || !["too_small", "lost"].includes(reason)) {
+    if (!clothingId || !["too_small", "too_large", "lost", "damaged"].includes(reason)) {
       setStatus("Bitte Kleidungsstück und Meldegrund auswählen.", true);
       return;
     }
