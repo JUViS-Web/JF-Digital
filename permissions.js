@@ -278,25 +278,27 @@
     if (!permissions || typeof permission !== "string") return false;
     if (permissions.includes("*")) return true;
 
-    const moduleKey = permission.split(".")[0];
     const parts = permission.split(".");
+    const moduleKey = parts[0];
     const operation = parts.slice(1).join(".").toLowerCase();
     const isSystemAdministration = moduleKey === "system";
-    const isRead = /^(view|receive|download|register|unregister|vote|respond|view_|download_|register_|unregister_|correction_request)/.test(operation);
-    const isManage = /^(manage|organize|assign|publish|send|create|update|delete|deactivate|reactivate|close|upload|return|cancel|edit)/.test(operation);
-    const action = isSystemAdministration ? "administrieren" : isManage ? "bearbeiten" : isRead ? "lesen" : null;
+    const isRead = /(^|\.)(view|receive|download|register|unregister|vote|respond|correction_request)(_|$|\.)/.test(operation);
+    const isManage = /(^|\.)(manage|organize|assign|publish)(_|$|\.)/.test(operation);
+    const isEdit = /(^|\.)(create|update|delete|deactivate|reactivate|close|upload|return|cancel|send|edit)(_|$|\.)/.test(operation);
+    const action = isSystemAdministration ? "administrieren" : isManage ? "verwalten" : isEdit ? "bearbeiten" : isRead ? "lesen" : null;
     const configured = permissionOverrides.some(row =>
       row.role === role && row.permission_key.startsWith("jf_digital." + moduleKey + ".")
     );
     if (configured) {
-      const allowed = action
-        ? permissionOverrides.some(row => row.role === role &&
-            row.permission_key === "jf_digital." + moduleKey + "." + action && row.enabled === true)
-        : permissionOverrides.some(row => row.role === role &&
-            row.permission_key === "jf_digital." + moduleKey + ".sehen" && row.enabled === true);
+      const hasModuleVisibility = permissionOverrides.some(row => row.role === role &&
+        row.permission_key === "jf_digital." + moduleKey + ".sehen" && row.enabled === true);
       const adminAllowed = permissionOverrides.some(row => row.role === role &&
         row.permission_key === "jf_digital." + moduleKey + ".administrieren" && row.enabled === true);
-      return allowed || adminAllowed;
+      const actionAllowed = action
+        ? permissionOverrides.some(row => row.role === role &&
+            row.permission_key === "jf_digital." + moduleKey + "." + action && row.enabled === true)
+        : true;
+      return adminAllowed || (hasModuleVisibility && actionAllowed);
     }
     return permissions.includes(permission);
   }
