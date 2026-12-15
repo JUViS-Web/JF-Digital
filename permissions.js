@@ -263,10 +263,42 @@
     [ROLE.SONSTIGE_FUNKTION]: PERMISSION_GROUPS.MITGLIED
   });
 
+  let permissionOverrides = [];
+
+  function setOverrides(rows) {
+    permissionOverrides = Array.isArray(rows) ? rows.filter(row =>
+      row && typeof row.role === "string" &&
+      typeof row.permission_key === "string" &&
+      row.permission_key.startsWith("jf_digital.")
+    ) : [];
+  }
+
   function hasPermission(role, permission) {
     const permissions = ROLE_PERMISSIONS[role];
     if (!permissions || typeof permission !== "string") return false;
-    return permissions.includes("*") || permissions.includes(permission);
+    if (permissions.includes("*")) return true;
+
+    const moduleKey = permission.split(".")[0];
+    const parts = permission.split(".");
+    const operation = parts.slice(1).join(".").toLowerCase();
+    const isSystemAdministration = moduleKey === "system";
+    const isRead = /^(view|receive|download|register|unregister|vote|respond|view_|download_|register_|unregister_|correction_request)/.test(operation);
+    const isManage = /^(manage|organize|assign|publish|send|create|update|delete|deactivate|reactivate|close|upload|return|cancel|edit)/.test(operation);
+    const action = isSystemAdministration ? "administrieren" : isManage ? "bearbeiten" : isRead ? "lesen" : null;
+    const configured = permissionOverrides.some(row =>
+      row.role === role && row.permission_key.startsWith("jf_digital." + moduleKey + ".")
+    );
+    if (configured) {
+      const allowed = action
+        ? permissionOverrides.some(row => row.role === role &&
+            row.permission_key === "jf_digital." + moduleKey + "." + action && row.enabled === true)
+        : permissionOverrides.some(row => row.role === role &&
+            row.permission_key === "jf_digital." + moduleKey + ".sehen" && row.enabled === true);
+      const adminAllowed = permissionOverrides.some(row => row.role === role &&
+        row.permission_key === "jf_digital." + moduleKey + ".administrieren" && row.enabled === true);
+      return allowed || adminAllowed;
+    }
+    return permissions.includes(permission);
   }
 
   function canManageUsers(role) {
@@ -310,6 +342,7 @@
   window.JUVIS_PERMISSIONS = Object.freeze({
     ROLE,
     PERMISSION_GROUPS,
+    setOverrides,
     ROLE_PERMISSIONS,
     hasPermission,
     canManageUsers,
