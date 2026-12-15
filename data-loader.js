@@ -8,6 +8,18 @@
   let showMessage = () => {};
   let activeLoad = null;
 
+  function activeYear(cache) {
+    const today = new Date().toISOString().slice(0, 10);
+    return (cache.serviceYears || []).find(year => !year.is_archived && year.start_date <= today && year.end_date >= today) || null;
+  }
+
+  function keepCurrentYearEvents(cache, rows) {
+    const year = activeYear(cache);
+    if (!year) return rows;
+    cache.archivedEvents = rows.filter(event => event.service_year_id !== year.id);
+    return rows.filter(event => event.service_year_id === year.id);
+  }
+
   async function db(table) {
     const orderColumn =
       table === "events" ? "starts_at" :
@@ -42,8 +54,9 @@
     // abgeschlossen ist. Ein einzelner Timeout darf nicht alle Ansichten leeren.
 
     const tasks = [
+      ["Dienstjahre", async () => { cache.serviceYears = await db("service_years"); }],
       ["Mitglieder", async () => { cache.members = await db("members"); }],
-      ["Dienstplan", async () => { cache.events = await db("events"); }],
+      ["Dienstplan", async () => { cache.events = keepCurrentYearEvents(cache, await db("events")); }],
       ["Übungsdaten", async () => { cache.exercises = await db("exercises"); }],
       ["Bekleidung", async () => { cache.clothing = await db("clothing"); }],
       ["Dokumente und Links", async () => { cache.docs = await db("documents"); }],
@@ -60,12 +73,14 @@
         cache.serviceGroupMembers = await db("service_group_members");
       }],
       ["Anwesenheit", async () => {
-        if (canViewAttendance()) cache.attendance = await db("attendance");
+        if (canViewAttendance()) { const eventIds = new Set((cache.events || []).map(event => String(event.id))); cache.attendance = (await db("attendance")).filter(row => eventIds.has(String(row.event_id))); }
       }],
       ["Fegedienst", async () => {
         if (!canManageFegedienst()) return;
-        cache.fegedienstRecords = await db("fegedienst_records");
-        cache.fegedienstMembers = await db("fegedienst_members");
+        const eventIds = new Set((cache.events || []).map(event => String(event.id)));
+        cache.fegedienstRecords = (await db("fegedienst_records")).filter(row => eventIds.has(String(row.event_id)));
+        const recordIds = new Set(cache.fegedienstRecords.map(row => String(row.id)));
+        cache.fegedienstMembers = (await db("fegedienst_members")).filter(row => recordIds.has(String(row.record_id)));
       }],
       ["Auszeichnungen", async () => { cache.awards = await db("member_awards"); }]
     ];
