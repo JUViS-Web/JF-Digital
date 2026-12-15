@@ -57,7 +57,7 @@
       ["Dienstjahre", async () => { cache.serviceYears = await db("service_years"); }],
       ["Mitglieder", async () => { cache.members = await db("members"); }],
       ["Dienstplan", async () => { cache.events = keepCurrentYearEvents(cache, await db("events")); }],
-      ["Übungsdaten", async () => { cache.exercises = await db("exercises"); }],
+      ["Übungsdaten", async () => { const rows = await db("exercises"); const year = activeYear(cache); cache.archivedExercises = year ? rows.filter(row => row.service_year_id !== year.id) : []; cache.exercises = year ? rows.filter(row => row.service_year_id === year.id) : rows; }],
       ["Bekleidung", async () => { cache.clothing = await db("clothing"); }],
       ["Dokumente und Links", async () => { cache.docs = await db("documents"); }],
       ["Geburtstage", async () => {
@@ -65,8 +65,8 @@
         if (error) throw error;
         cache.birthdays = data || [];
       }],
-      ["Teilnehmerzuordnungen", async () => { cache.eventParticipants = await db("event_participants"); }],
-      ["Dienst-Anmeldungen", async () => { cache.eventRegistrations = await db("event_registrations"); }],
+      ["Teilnehmerzuordnungen", async () => { const eventIds = new Set((cache.events || []).map(event => String(event.id))); cache.eventParticipants = (await db("event_participants")).filter(row => eventIds.has(String(row.event_id))); }],
+      ["Dienst-Anmeldungen", async () => { const eventIds = new Set((cache.events || []).map(event => String(event.id))); cache.eventRegistrations = (await db("event_registrations")).filter(row => eventIds.has(String(row.event_id))); }],
       ["Dienstgruppen", async () => {
         if (!canManageServiceGroups()) return;
         cache.serviceGroups = await db("service_groups");
