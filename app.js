@@ -776,6 +776,18 @@ window.JUVIS_SERVICE_BOOK_UI.bindBackButton(showPage);
         return;
       }
       profile = data;
+      // Rollenrechte werden zentral in JF Manager gepflegt und hier übernommen.
+      try {
+        const { data: configuredPermissions, error: permissionError } = await sb
+          .from("jf_manager_role_permissions")
+          .select("role,permission_key,enabled")
+          .like("permission_key", "jf_digital.%");
+        if (permissionError) throw permissionError;
+        window.JUVIS_PERMISSIONS?.setOverrides?.(configuredPermissions || []);
+      } catch (permissionError) {
+        console.error("Konfigurierbare JF-Digital-Rechte konnten nicht geladen werden:", permissionError);
+        window.JUVIS_PERMISSIONS?.setOverrides?.([]);
+      }
       window.JUVIS_PROFILE_UI?.show();
 
       window.JUVIS_PUSH_UI?.init({ supabase: sb, user: authUser }).catch(error => {
