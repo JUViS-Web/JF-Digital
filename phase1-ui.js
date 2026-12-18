@@ -176,7 +176,7 @@
     </style></head><body><h1>JF DIGITAL – Stammdatenblatt</h1><p class="subtitle">Mitgliederkartei · Stand: ${date(new Date().toISOString().slice(0,10))}</p>
     ${rows.map(([label,value])=>`<div class="row"><span class="label">${esc(label)}</span><span class="value">${esc(value||"–")}</span></div>`).join("")}
     <footer>Vertrauliche personenbezogene Daten. Nur für berechtigte Zwecke verwenden und sicher aufbewahren.</footer>
-    <script>window.onload=()=>window.print();<\/script></body></html>`);
+    <script>window.onload=()=>window.print();</script></body></html>`);
     popup.document.close();
   }
 
