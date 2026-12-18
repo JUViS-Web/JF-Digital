@@ -18,12 +18,12 @@
     if (!user) return [];
     const members = getMembers();
     const own = members.filter(member =>
-      member.auth_user_id === user.id && !member.leave_date
+      member.auth_user_id === user.id && !member.leave_date && !["left","transferred"].includes(member.membership_status)
     );
     const children = getRole() === "erziehungsberechtigte"
       ? members.filter(member =>
           guardianLinks.some(link => link.member_id === member.id) &&
-          !member.leave_date
+          !member.leave_date && !["left","transferred"].includes(member.membership_status)
         )
       : [];
     return [...new Map([...own, ...children].map(member => [member.id, member])).values()];
