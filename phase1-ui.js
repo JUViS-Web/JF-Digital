@@ -79,14 +79,16 @@
         <h3>Datenschutz & Einwilligungen</h3>
         ${canConsent() ? `
           <label>Einwilligungsbereich<input id="phase1ConsentType" maxlength="120" placeholder="z. B. Fotoveröffentlichung"></label>
+          <label>Erteilt durch (Mitglied / Erziehungsberechtigte)<input id="phase1ConsentBy" maxlength="160" placeholder="Name der einwilligenden Person" required></label>
           <div class="phase1-grid">
             <label>Status<select id="phase1ConsentStatus"><option value="granted">Erteilt</option><option value="denied">Nicht erteilt</option><option value="revoked">Widerrufen</option></select></label>
+            <label>Nachweisart<select id="phase1ConsentMethod"><option value="paper">Schriftlich</option><option value="digital">Digital</option><option value="other">Sonstiger Nachweis</option></select></label>
             <label>Erfasst am<input type="date" id="phase1ConsentDate" value="${new Date().toISOString().slice(0,10)}"></label>
             <label>Gültig bis (optional)<input type="date" id="phase1ConsentUntil"></label>
           </div>
           <label>Notiz (optional)<textarea id="phase1ConsentNotes" rows="2" maxlength="1000"></textarea></label>
           <button type="button" data-phase1="add-consent">Einwilligung dokumentieren</button>
-          <div class="phase1-record-list">${consents.length ? consents.map(row=>`<div class="phase1-record"><b>${esc(row.consent_type)} · ${({granted:"Erteilt",denied:"Nicht erteilt",revoked:"Widerrufen"})[row.status]}</b><span>Erfasst: ${date(row.recorded_on)} · Gültig bis: ${date(row.valid_until)}</span>${row.notes ? `<span>${esc(row.notes)}</span>` : ""}</div>`).join("") : '<p class="muted">Noch keine Einwilligungen dokumentiert.</p>'}</div>
+          <div class="phase1-record-list">${consents.length ? consents.map(row=>`<div class="phase1-record"><b>${esc(row.consent_type)} · ${({granted:"Erteilt",denied:"Nicht erteilt",revoked:"Widerrufen"})[row.status]}</b><span>Erteilt durch: ${esc(row.consented_by)} · Nachweis: ${({paper:"Schriftlich",digital:"Digital",other:"Sonstiger Nachweis"})[row.consent_method]}</span><span>Erfasst: ${date(row.recorded_on)} · Gültig bis: ${date(row.valid_until)}</span>${row.notes ? `<span>${esc(row.notes)}</span>` : ""}</div>`).join("") : '<p class="muted">Noch keine Einwilligungen dokumentiert.</p>'}</div>
         ` : '<p class="muted">Einwilligungsdaten sind nur für Administrator und Jugendfeuerwehrleitung zugänglich.</p>'}
       </div>
       <div class="phase1-actions">
@@ -135,13 +137,14 @@
       if (action === "add-consent") {
         if (!canConsent()) throw new Error("Keine Berechtigung.");
         const type = $("phase1ConsentType").value.trim(), status = $("phase1ConsentStatus").value;
+        const consentedBy = $("phase1ConsentBy").value.trim(), method = $("phase1ConsentMethod").value;
         const recorded = $("phase1ConsentDate").value, until = $("phase1ConsentUntil").value;
-        if (type.length < 2 || !recorded) throw new Error("Bereich und Erfassungsdatum sind erforderlich.");
+        if (type.length < 2 || consentedBy.length < 2 || !recorded) throw new Error("Bereich, einwilligende Person und Erfassungsdatum sind erforderlich.");
         if (until && until < recorded) throw new Error("Das Gültigkeitsende liegt vor dem Erfassungsdatum.");
         const user = (await sb.auth.getUser()).data.user;
         const {error} = await sb.from("member_consents").insert({
-          member_id:member.id,consent_type:type,status,recorded_on:recorded,valid_until:until||null,
-          notes:$("phase1ConsentNotes").value.trim()||null,recorded_by:user?.id
+          member_id:member.id,consent_type:type,status,consented_by:consentedBy,consent_method:method,
+          recorded_on:recorded,valid_until:until||null,notes:$("phase1ConsentNotes").value.trim()||null,recorded_by:user?.id
         });
         if (error) throw error;
         showMessage("Einwilligung wurde dokumentiert.");
