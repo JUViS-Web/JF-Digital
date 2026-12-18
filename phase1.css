@@ -1,0 +1,13 @@
+.phase1-panel{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel2)}
+.phase1-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.phase1-heading h3,.phase1-actions h4{margin:4px 0 12px}
+.phase1-status{display:inline-flex;padding:5px 10px;border-radius:20px;background:#30353a;font-size:12px;font-weight:700}
+.phase1-active{color:#9bd5a5}.phase1-on_leave{color:#f0c77b}.phase1-transition{color:#9ec8f0}.phase1-former{color:#c5c5c5}
+.phase1-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+.phase1-grid>div{display:flex;flex-direction:column;gap:4px}.phase1-grid small{color:var(--muted)}
+.phase1-actions{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.phase1-actions label{display:block;margin:8px 0}.phase1-actions button{margin-top:6px}
+.phase1-record{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}
+.phase1-record span{font-size:13px;color:var(--muted);white-space:pre-wrap}
+.phase1-error{color:#ff999c;font-size:13px}
+@media(max-width:600px){.phase1-panel{padding:12px}.phase1-grid{grid-template-columns:1fr 1fr}}
