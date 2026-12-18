@@ -5,7 +5,6 @@ alter table public.members
   add column if not exists member_status text not null default 'active',
   add column if not exists leave_start_date date,
   add column if not exists leave_end_date date,
-  add column if not exists leave_reason text,
   add column if not exists status_changed_at timestamptz,
   add column if not exists status_changed_by uuid references auth.users(id);
 
