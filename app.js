@@ -1043,8 +1043,8 @@ async function boot() {
         const existingMember = cache.members.find(item => String(item.id) === String(editingId));
         const updateData = { ...memberData };
         if (Object.prototype.hasOwnProperty.call(memberData, "leave_date")) {
-          if (memberData.leave_date) updateData.membership_status = "former";
-          else if (existingMember?.membership_status === "former") updateData.membership_status = "active";
+          if (memberData.leave_date) updateData.membership_status = "left";
+          else if (existingMember?.membership_status === "left") updateData.membership_status = "active";
         }
         const { error } = await sb
           .from("members")
