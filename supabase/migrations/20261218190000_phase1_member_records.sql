@@ -33,6 +33,8 @@ create table if not exists public.member_consents (
   member_id uuid not null references public.members(id) on delete cascade,
   consent_type text not null,
   status text not null check (status in ('granted','denied','revoked')),
+  consented_by text not null,
+  consent_method text not null default 'paper' check (consent_method in ('paper','digital','other')),
   recorded_on date not null default current_date,
   valid_until date,
   notes text,
