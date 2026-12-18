@@ -9,14 +9,12 @@
   const canStatus = () => hasPermission("members.status.manage");
   const canConsent = () => hasPermission("members.consent.manage");
   const canPdf = () => hasPermission("members.export_pdf");
+  const STATUS_LABELS = {active:"Aktiv",on_leave:"Beurlaubt",transferred:"Übergang",left:"Ausgetreten"};
+  function statusLabel(status) { return STATUS_LABELS[status] || "Unbekannt"; }
 
-  function statusLabel(status) {
-    return ({active:"Aktiv",on_leave:"Beurlaubt",transition:"Übergang",former:"Ausgetreten"})[status] || "Unbekannt";
-  }
-
-  async function loadRows(table, memberId) {
+  async function loadRows(table, memberId, orderColumn) {
     const {data,error} = await sb.from(table).select("*").eq("member_id",memberId)
-      .order(table === "member_leaves" ? "start_date" : "recorded_on",{ascending:false});
+      .order(orderColumn,{ascending:false});
     if (error) throw error;
     return data || [];
   }
@@ -38,20 +36,20 @@
     panel.innerHTML = '<p class="muted">Mitgliederstatus und Einwilligungen werden geladen …</p>';
     let leaves = [], consents = [], errors = [];
     if (canStatus()) {
-      try { leaves = await loadRows("member_leaves",member.id); }
+      try { leaves = await loadRows("member_leaves",member.id,"start_date"); }
       catch (e) { errors.push("Beurlaubungen: " + e.message); }
     }
     if (canConsent()) {
-      try { consents = await loadRows("member_consents",member.id); }
+      try { consents = await loadRows("member_consents",member.id,"recorded_on"); }
       catch (e) { errors.push("Einwilligungen: " + e.message); }
     }
-    const status = member.member_status || (member.leave_date ? "former" : "active");
+    const status = member.membership_status || (member.leave_date ? "left" : "active");
     panel.innerHTML = `
       <div class="phase1-heading"><h3>Mitgliederstatus</h3><span class="phase1-status phase1-${esc(status)}">${esc(statusLabel(status))}</span></div>
       <div class="phase1-grid">
         <div><small>Eintritt</small><b>${date(member.join_date)}</b></div>
         <div><small>Austritt</small><b>${date(member.leave_date)}</b></div>
-        <div><small>Letzte Statusänderung</small><b>${date(member.status_changed_at?.slice(0,10))}</b></div>
+        <div><small>Übertrittsdatum</small><b>${date(member.transfer_date)}</b></div>
       </div>
       ${canStatus() ? `
         <div class="phase1-actions">
@@ -59,8 +57,8 @@
           <select id="phase1MemberStatus">
             <option value="active" ${status==="active"?"selected":""}>Aktiv</option>
             <option value="on_leave" ${status==="on_leave"?"selected":""}>Beurlaubt</option>
-            <option value="transition" ${status==="transition"?"selected":""}>Übergang</option>
-            <option value="former" ${status==="former"?"selected":""}>Ausgetreten</option>
+            <option value="transferred" ${status==="transferred"?"selected":""}>Übergang in die Einsatzabteilung</option>
+            <option value="left" ${status==="left"?"selected":""}>Ausgetreten</option>
           </select>
           <button type="button" class="secondary" data-phase1="save-status">Status speichern</button>
         </div>
@@ -78,7 +76,7 @@
         ${canStatus() ? (leaves.length ? leaves.map(row=>`<div class="phase1-record"><b>${date(row.start_date)} – ${date(row.end_date)}</b><span>${esc(row.reason)}</span></div>`).join("") : '<p class="muted">Keine Beurlaubungen dokumentiert.</p>') : '<p class="muted">Keine Berechtigung zur Einsicht.</p>'}
       </div>
       <div class="phase1-actions">
-        <div class="phase1-heading"><h3>Datenschutz & Einwilligungen</h3></div>
+        <h3>Datenschutz & Einwilligungen</h3>
         ${canConsent() ? `
           <label>Einwilligungsbereich<input id="phase1ConsentType" maxlength="120" placeholder="z. B. Fotoveröffentlichung"></label>
           <div class="phase1-grid">
@@ -111,14 +109,23 @@
       if (action === "save-status") {
         if (!canStatus()) throw new Error("Keine Berechtigung.");
         const status = $("phase1MemberStatus").value;
-        const patch = {member_status:status,status_changed_at:new Date().toISOString(),status_changed_by:(await sb.auth.getUser()).data.user?.id};
-        if (status === "former") patch.leave_date = member.leave_date || new Date().toISOString().slice(0,10);
-        else if (status === "active" || status === "transition") patch.leave_date = null;
+        const patch = {membership_status:status};
+        if (status === "left") {
+          patch.leave_date = member.leave_date || new Date().toISOString().slice(0,10);
+          patch.archived_at = member.archived_at || new Date().toISOString();
+        } else if (status === "active") {
+          patch.leave_date = null;
+          patch.archived_at = null;
+        } else if (status === "transferred") {
+          patch.transfer_date = member.transfer_date || new Date().toISOString().slice(0,10);
+          patch.leave_date = null;
+          patch.archived_at = null;
+        }
         const {error} = await sb.from("members").update(patch).eq("id",member.id);
         if (error) throw error;
         showMessage("Mitgliederstatus wurde gespeichert.");
         await reload();
-        const updated = {...member,...patch}; await render(updated);
+        await render({...member,...patch});
       }
       if (action === "add-leave") {
         if (!canStatus()) throw new Error("Keine Berechtigung.");
@@ -132,7 +139,7 @@
         if (error) throw error;
         showMessage("Beurlaubung wurde gespeichert.");
         await reload();
-        await render({...member,member_status:"on_leave",leave_start_date:start,leave_end_date:end||null,leave_reason:reason});
+        await render({...member,membership_status:"on_leave"});
       }
       if (action === "add-consent") {
         if (!canConsent()) throw new Error("Keine Berechtigung.");
@@ -159,11 +166,14 @@
 
   function printMember(member) {
     if (!canPdf()) return;
-    const status = statusLabel(member.member_status || (member.leave_date ? "former" : "active"));
+    const status = statusLabel(member.membership_status || (member.leave_date ? "left" : "active"));
     const rows = [
       ["Vorname",member.first_name],["Nachname",member.last_name],["Geburtsdatum",date(member.birth_date)],
       ["Eintrittsdatum",date(member.join_date)],["Austrittsdatum",date(member.leave_date)],
       ["Mitgliederstatus",status],["E-Mail",member.email],["Telefon",member.phone],
+      ["Straße",member.street],["PLZ",member.postal_code],["Ort",member.city],
+      ["Erziehungsberechtigte",member.guardian_name],["Telefon Erziehungsberechtigte",member.guardian_phone],
+      ["Notfallkontakt",member.emergency_contact_name],["Telefon Notfallkontakt",member.emergency_contact_phone],
       ["Einsatzposition",member.known_position],["Spindnummer",member.locker_number],["Notiz",member.notes]
     ];
     const popup = window.open("","_blank");
