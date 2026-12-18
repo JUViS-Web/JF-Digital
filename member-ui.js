@@ -92,6 +92,7 @@
     if (editButton) editButton.hidden = !canEditThisMember;
     if (deleteButton) deleteButton.hidden = !canDeleteMembers();
     panel.classList.remove("hidden");
+    document.dispatchEvent(new CustomEvent("jf:member-opened", { detail: { member } }));
     panel.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
