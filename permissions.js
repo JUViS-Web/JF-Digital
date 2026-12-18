@@ -32,6 +32,9 @@
       "members.view_former",
       "members.reactivate",
       "members.export",
+      "members.status.manage",
+      "members.consent.manage",
+      "members.export_pdf",
 
       "users.create_accounts",
       "users.assign_roles",
