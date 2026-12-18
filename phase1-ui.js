@@ -109,26 +109,14 @@
       if (action === "save-status") {
         if (!canStatus()) throw new Error("Keine Berechtigung.");
         const status = $("phase1MemberStatus").value;
-        const patch = {membership_status:status};
-        if (status === "left") {
-          patch.leave_date = member.leave_date || new Date().toISOString().slice(0,10);
-          patch.archived_at = member.archived_at || new Date().toISOString();
-        } else if (status === "active") {
-          patch.leave_date = null;
-          patch.archived_at = null;
-        } else if (status === "transferred") {
-          patch.transfer_date = member.transfer_date || new Date().toISOString().slice(0,10);
-          patch.leave_date = member.leave_date || patch.transfer_date;
-          patch.archived_at = member.archived_at || new Date().toISOString();
-        } else {
-          patch.leave_date = null;
-          patch.archived_at = null;
-        }
-        const {error} = await sb.from("members").update(patch).eq("id",member.id);
+        if (status === "on_leave") throw new Error("Bitte erfasse eine Beurlaubung mit Zeitraum und Begründung über das Formular darunter.");
+        const {error} = await sb.rpc("juvis_set_member_status",{
+          p_member_id:member.id,p_status:status
+        });
         if (error) throw error;
         showMessage("Mitgliederstatus wurde gespeichert.");
         await reload();
-        await render({...member,...patch});
+        await render({...member,membership_status:status});
       }
       if (action === "add-leave") {
         if (!canStatus()) throw new Error("Keine Berechtigung.");
