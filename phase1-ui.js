@@ -118,6 +118,9 @@
           patch.archived_at = null;
         } else if (status === "transferred") {
           patch.transfer_date = member.transfer_date || new Date().toISOString().slice(0,10);
+          patch.leave_date = member.leave_date || patch.transfer_date;
+          patch.archived_at = member.archived_at || new Date().toISOString();
+        } else {
           patch.leave_date = null;
           patch.archived_at = null;
         }
