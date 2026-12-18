@@ -126,14 +126,10 @@
         const reason = $("phase1LeaveReason").value.trim();
         if (!start || !reason) throw new Error("Beginn und Begründung sind erforderlich.");
         if (end && end < start) throw new Error("Das Enddatum liegt vor dem Beginn.");
-        const user = (await sb.auth.getUser()).data.user;
-        const {error:insertError} = await sb.from("member_leaves").insert({member_id:member.id,start_date:start,end_date:end||null,reason,created_by:user?.id});
-        if (insertError) throw insertError;
-        const {error:updateError} = await sb.from("members").update({
-          member_status:"on_leave",leave_start_date:start,leave_end_date:end||null,
-          status_changed_at:new Date().toISOString(),status_changed_by:user?.id
-        }).eq("id",member.id);
-        if (updateError) throw updateError;
+        const {error} = await sb.rpc("juvis_record_member_leave",{
+          p_member_id:member.id,p_start_date:start,p_end_date:end||null,p_reason:reason
+        });
+        if (error) throw error;
         showMessage("Beurlaubung wurde gespeichert.");
         await reload();
         await render({...member,member_status:"on_leave",leave_start_date:start,leave_end_date:end||null,leave_reason:reason});
