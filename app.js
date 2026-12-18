@@ -1081,7 +1081,8 @@ window.JUVIS_MEMBER_UI.bindMemberFormButtons();
     getSupabase: () => sb,
     hasPermission,
     showMessage: msg,
-    reload: load
+    reload: load,
+    getMember: memberId => cache.members.find(item => String(item.id) === String(memberId))
   });
   
 
