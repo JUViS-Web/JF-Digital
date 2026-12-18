@@ -13,12 +13,13 @@ create table if not exists public.member_leaves (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null default private.current_organization_id()
     references public.jf_platform_organizations(id) on delete cascade,
-  member_id uuid not null references public.members(id) on delete cascade,
+  member_id uuid not null,
   start_date date not null,
   end_date date,
   reason text not null,
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
+  constraint member_leaves_member_tenant_fk foreign key (member_id, organization_id) references public.members(id, organization_id) on delete cascade,
   check (end_date is null or end_date >= start_date),
   check (length(trim(reason)) between 2 and 1000)
 );
@@ -37,6 +38,7 @@ create table if not exists public.member_consents (
   notes text,
   recorded_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
+  constraint member_consents_member_tenant_fk foreign key (member_id, organization_id) references public.members(id, organization_id) on delete cascade,
   check (length(trim(consent_type)) between 2 and 120),
   check (valid_until is null or valid_until >= recorded_on)
 );
