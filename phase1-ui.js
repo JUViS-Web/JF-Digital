@@ -170,7 +170,7 @@
       ["Mitgliederstatus",status],["E-Mail",member.email],["Telefon",member.phone],
       ["Einsatzposition",member.known_position],["Spindnummer",member.locker_number],["Notiz",member.notes]
     ];
-    const popup = window.open("","_blank","noopener,noreferrer");
+    const popup = window.open("","_blank");
     if (!popup) { showMessage("Der PDF-Dialog wurde blockiert. Bitte Pop-ups für JF Digital erlauben."); return; }
     popup.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Stammdatenblatt – ${esc(member.first_name)} ${esc(member.last_name)}</title><style>
       body{font:14px Arial,sans-serif;color:#111;margin:28mm 22mm}h1{font-size:22px;border-bottom:2px solid #222;padding-bottom:10px}
