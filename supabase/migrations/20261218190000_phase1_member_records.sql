@@ -94,7 +94,10 @@ create policy member_consents_leadership_insert on public.member_consents
   );
 
 -- Explicit Data API grants; RLS above remains the authorization boundary.
-grant select, insert, update on public.member_leaves to authenticated;
+revoke all on table public.member_leaves from anon, authenticated, public;
+revoke all on table public.member_consents from anon, authenticated, public;
+grant select, insert on public.member_leaves to authenticated;
+grant update (end_date) on table public.member_leaves to authenticated;
 grant select, insert on public.member_consents to authenticated;
 
 -- Atomically append a leave record and change the existing membership_status.
