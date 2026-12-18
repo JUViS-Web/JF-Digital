@@ -1067,6 +1067,13 @@ window.JUVIS_MEMBER_UI.bindDeleteMemberButton();
 
 window.JUVIS_MEMBER_UI.bindMemberFormButtons();
     window.JUVIS_MEMBER_UI.bindMemberFormSubmit();
+
+  window.JF_PHASE1_UI?.init({
+    getSupabase: () => sb,
+    hasPermission,
+    showMessage: msg,
+    reload: load
+  });
   
 
 
