@@ -74,3 +74,44 @@ create policy "member consents leadership insert" on public.member_consents
 -- Consent history is append-only. A new row documents a changed or withdrawn consent.
 grant select, insert on public.member_leaves to authenticated;
 grant select, insert on public.member_consents to authenticated;
+
+-- Record a leave and update the member status in one transaction.
+create or replace function public.juvis_record_member_leave(
+  p_member_id uuid,
+  p_start_date date,
+  p_end_date date,
+  p_reason text
+)
+returns void
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $$
+begin
+  if public.current_juvis_role() not in ('admin','jf_wart','jf_stellvertreter') then
+    raise exception 'Keine Berechtigung zur Verwaltung von Beurlaubungen.';
+  end if;
+  if p_start_date is null or (p_end_date is not null and p_end_date < p_start_date)
+     or p_reason is null or length(trim(p_reason)) < 2 or length(trim(p_reason)) > 1000 then
+    raise exception 'Ungültige Angaben zur Beurlaubung.';
+  end if;
+
+  insert into public.member_leaves(member_id,start_date,end_date,reason,created_by)
+  values(p_member_id,p_start_date,p_end_date,trim(p_reason),auth.uid());
+
+  update public.members
+  set member_status = 'on_leave',
+      leave_start_date = p_start_date,
+      leave_end_date = p_end_date,
+      status_changed_at = now(),
+      status_changed_by = auth.uid()
+  where id = p_member_id;
+
+  if not found then
+    raise exception 'Mitglied wurde nicht gefunden.';
+  end if;
+end;
+$$;
+
+revoke all on function public.juvis_record_member_leave(uuid,date,date,text) from public;
+grant execute on function public.juvis_record_member_leave(uuid,date,date,text) to authenticated;
