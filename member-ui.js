@@ -289,7 +289,7 @@
           <span class="member-card-info">
             <strong>${escapeHtml(member.first_name)} ${escapeHtml(member.last_name)}</strong>
             <small>
-              ${member.member_status === "on_leave" ? "Beurlaubt" : member.member_status === "transition" ? "Übergang" : (member.leave_date || member.member_status === "former") ? "Ausgetreten" : "Aktives Mitglied"}
+              ${member.membership_status === "on_leave" ? "Beurlaubt" : member.membership_status === "transition" ? "Übergang" : (member.leave_date || member.membership_status === "former") ? "Ausgetreten" : "Aktives Mitglied"}
               · Spind ${escapeHtml(member.locker_number || "–")}
             </small>
           </span>
