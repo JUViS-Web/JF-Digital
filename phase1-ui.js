@@ -130,7 +130,7 @@
         const {error:insertError} = await sb.from("member_leaves").insert({member_id:member.id,start_date:start,end_date:end||null,reason,created_by:user?.id});
         if (insertError) throw insertError;
         const {error:updateError} = await sb.from("members").update({
-          member_status:"on_leave",leave_start_date:start,leave_end_date:end||null,leave_reason:reason,
+          member_status:"on_leave",leave_start_date:start,leave_end_date:end||null,
           status_changed_at:new Date().toISOString(),status_changed_by:user?.id
         }).eq("id",member.id);
         if (updateError) throw updateError;
