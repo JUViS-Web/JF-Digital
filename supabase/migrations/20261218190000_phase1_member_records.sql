@@ -10,8 +10,8 @@ alter table public.members
   add column if not exists status_changed_by uuid references auth.users(id);
 
 update public.members
-set member_status = case when leave_date is not null then 'former' else 'active' end
-where member_status is null or member_status not in ('active','on_leave','transition','former');
+set member_status = 'former'
+where leave_date is not null and member_status = 'active';
 
 alter table public.members drop constraint if exists members_member_status_check;
 alter table public.members add constraint members_member_status_check
