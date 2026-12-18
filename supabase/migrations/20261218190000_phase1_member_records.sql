@@ -68,6 +68,12 @@ create policy member_leaves_leadership_insert on public.member_leaves
     and created_by = auth.uid()
   );
 
+drop policy if exists member_leaves_leadership_update on public.member_leaves;
+create policy member_leaves_leadership_update on public.member_leaves
+  for update to authenticated
+  using (current_juvis_role() in ('admin','leader','jf_wart','jf_stellvertreter'))
+  with check (current_juvis_role() in ('admin','leader','jf_wart','jf_stellvertreter'));
+
 drop policy if exists member_consents_tenant_guard on public.member_consents;
 create policy member_consents_tenant_guard on public.member_consents
   as restrictive for all to authenticated
@@ -88,7 +94,7 @@ create policy member_consents_leadership_insert on public.member_consents
   );
 
 -- Explicit Data API grants; RLS above remains the authorization boundary.
-grant select, insert on public.member_leaves to authenticated;
+grant select, insert, update on public.member_leaves to authenticated;
 grant select, insert on public.member_consents to authenticated;
 
 -- Atomically append a leave record and change the existing membership_status.
@@ -131,3 +137,91 @@ $$;
 
 revoke all on function public.juvis_record_member_leave(uuid,date,date,text) from public;
 grant execute on function public.juvis_record_member_leave(uuid,date,date,text) to authenticated;
+
+-- Change status with consistent exit/transfer dates and existing member-history entries.
+create or replace function public.juvis_set_member_status(
+  p_member_id uuid,
+  p_status text
+)
+returns void
+language plpgsql
+security invoker
+set search_path = public, private, pg_temp
+as $$
+declare
+  v_org_id uuid := private.current_organization_id();
+  v_old_status text;
+  v_event_type text;
+  v_description text;
+  v_today date := (now() at time zone 'Europe/Berlin')::date;
+begin
+  if current_juvis_role() not in ('admin','leader','jf_wart','jf_stellvertreter') then
+    raise exception 'Keine Berechtigung zur Statusverwaltung.';
+  end if;
+  if p_status not in ('active','left','transferred') then
+    raise exception 'Dieser Status muss über die passende Funktion erfasst werden.';
+  end if;
+
+  select membership_status into v_old_status
+  from public.members
+  where id = p_member_id and organization_id = v_org_id
+  for update;
+  if not found then
+    raise exception 'Mitglied wurde nicht gefunden.';
+  end if;
+
+  if v_old_status = 'on_leave' then
+    update public.member_leaves
+    set end_date = v_today
+    where id = (
+      select id from public.member_leaves
+      where member_id = p_member_id
+        and organization_id = v_org_id
+        and end_date is null
+      order by start_date desc, created_at desc
+      limit 1
+    );
+  end if;
+
+  update public.members
+  set membership_status = p_status,
+      leave_date = case
+        when p_status = 'left' then coalesce(leave_date, v_today)
+        when p_status = 'transferred' then coalesce(transfer_date, leave_date, v_today)
+        else null
+      end,
+      transfer_date = case
+        when p_status = 'transferred' then coalesce(transfer_date, v_today)
+        else transfer_date
+      end,
+      archived_at = case
+        when p_status in ('left','transferred') then coalesce(archived_at, now())
+        else null
+      end
+  where id = p_member_id and organization_id = v_org_id;
+
+  if p_status <> v_old_status then
+    if p_status = 'left' then
+      v_event_type := 'austritt';
+      v_description := 'Mitglied wurde als ausgetreten geführt.';
+    elsif p_status = 'transferred' then
+      v_event_type := 'uebertritt_einsatzabteilung';
+      v_description := 'Übergang in die Einsatzabteilung.';
+    elsif p_status = 'active' and v_old_status in ('left','transferred') then
+      v_event_type := 'aufnahme';
+      v_description := 'Mitglied wurde wieder aufgenommen.';
+    end if;
+
+    if v_event_type is not null then
+      insert into public.jf_member_history(
+        organization_id,member_id,event_type,event_date,description,created_by
+      ) values (
+        v_org_id,p_member_id,v_event_type,v_today,v_description,auth.uid()
+      );
+    end if;
+  end if;
+end;
+$$;
+
+revoke all on function public.juvis_set_member_status(uuid,text) from public;
+grant execute on function public.juvis_set_member_status(uuid,text) to authenticated;
