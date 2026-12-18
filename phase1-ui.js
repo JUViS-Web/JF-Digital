@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  let sb = null, hasPermission = () => false, showMessage = () => {}, reload = async () => {};
+  let sb = null, hasPermission = () => false, showMessage = () => {}, reload = async () => {}, getMember = () => null;
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -116,7 +116,7 @@
         if (error) throw error;
         showMessage("Mitgliederstatus wurde gespeichert.");
         await reload();
-        await render({...member,membership_status:status});
+        await render(getMember(member.id) || {...member,membership_status:status});
       }
       if (action === "add-leave") {
         if (!canStatus()) throw new Error("Keine Berechtigung.");
@@ -186,6 +186,7 @@
     hasPermission = options.hasPermission || hasPermission;
     showMessage = options.showMessage || showMessage;
     reload = options.reload || reload;
+    getMember = options.getMember || getMember;
     document.addEventListener("jf:member-opened",event=>render(event.detail?.member));
   }
   window.JF_PHASE1_UI = {init,render};
