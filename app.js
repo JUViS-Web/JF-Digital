@@ -1040,9 +1040,15 @@ async function boot() {
     getFormData: formObj,
     saveMember: async (memberData, editingId) => {
       if (editingId) {
+        const existingMember = cache.members.find(item => String(item.id) === String(editingId));
+        const updateData = { ...memberData };
+        if (Object.prototype.hasOwnProperty.call(memberData, "leave_date")) {
+          if (memberData.leave_date) updateData.member_status = "former";
+          else if (existingMember?.member_status === "former") updateData.member_status = "active";
+        }
         const { error } = await sb
           .from("members")
-          .update(memberData)
+          .update(updateData)
           .eq("id", editingId);
         if (error) throw error;
         return true;
