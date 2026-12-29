@@ -92,6 +92,7 @@
     if (editButton) editButton.hidden = !canEditThisMember;
     if (deleteButton) deleteButton.hidden = !canDeleteMembers();
     panel.classList.remove("hidden");
+    document.dispatchEvent(new CustomEvent("jf:member-opened", { detail: { member } }));
     panel.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -280,7 +281,7 @@
     const formerQuery = String(formerSearch || "").toLowerCase();
 
     document.getElementById("memberList").innerHTML = visibleMembers
-      .filter(member => !member.leave_date)
+      .filter(member => !member.leave_date && !["left","transferred"].includes(member.membership_status))
       .filter(member => `${member.first_name} ${member.last_name}`.toLowerCase().includes(activeQuery))
       .map(member => `
         <button type="button" class="member-card" data-open-member="${escapeHtml(member.id)}">
@@ -288,7 +289,7 @@
           <span class="member-card-info">
             <strong>${escapeHtml(member.first_name)} ${escapeHtml(member.last_name)}</strong>
             <small>
-              ${member.leave_date ? "Ausgetreten" : "Aktives Mitglied"}
+              ${member.membership_status === "on_leave" ? "Beurlaubt" : member.membership_status === "transferred" ? "Übergang" : (member.leave_date || member.membership_status === "left") ? "Ausgetreten" : "Aktives Mitglied"}
               · Spind ${escapeHtml(member.locker_number || "–")}
             </small>
           </span>
@@ -297,7 +298,7 @@
       `).join("") || '<p class="muted">Keine Mitglieder gefunden.</p>';
 
     document.getElementById("formerMemberList").innerHTML = (canViewFormerMembers() ? members : [])
-      .filter(member => !!member.leave_date)
+      .filter(member => !!member.leave_date || ["left","transferred"].includes(member.membership_status))
       .filter(member => `${member.first_name} ${member.last_name}`.toLowerCase().includes(formerQuery))
       .map(member => `
         <button type="button" class="member-card" data-open-member="${escapeHtml(member.id)}">
@@ -305,7 +306,7 @@
           <span class="member-card-info">
             <strong>${escapeHtml(member.first_name)} ${escapeHtml(member.last_name)}</strong>
             <small>
-              Ausgetreten am ${escapeHtml(member.leave_date)}
+              ${member.membership_status === "transferred" ? "Übergang am " + escapeHtml(member.transfer_date || member.leave_date || "–") : "Ausgetreten am " + escapeHtml(member.leave_date || "–")}
               · Spind ${escapeHtml(member.locker_number || "–")}
             </small>
           </span>
