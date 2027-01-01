@@ -12,6 +12,48 @@
   let showMessage = () => {};
   let reload = async () => {};
 
+  const standardItems = ["JF-Helm", "JF-Handschuhe", "JF-Winterjacke", "JF-Jacke", "JF-Hose", "JF-Sicherheitsstiefel"];
+
+  function activeMembers() {
+    return getMembers().filter(member => !member.leave_date);
+  }
+
+  function missingStandardItems(member) {
+    const existing = new Set(getClothing()
+      .filter(item => String(item.member_id || "") === String(member.id))
+      .map(item => String(item.item || "").trim().toLowerCase()));
+    return standardItems.filter(item => !existing.has(item.toLowerCase()));
+  }
+
+  function updateStandardClothingControls() {
+    const button = $("createStandardClothingButton");
+    const target = $("standardClothingRequests");
+    const incomplete = activeMembers()
+      .map(member => ({ member, missing: missingStandardItems(member) }))
+      .filter(entry => entry.missing.length);
+    if (button) {
+      button.disabled = !canManage() || incomplete.length === 0;
+      button.textContent = incomplete.length
+        ? "Standardbekleidung für alle aktiven Mitglieder anlegen (" + incomplete.length + " offen)"
+        : "Standardbekleidung vollständig angelegt";
+      button.title = incomplete.length
+        ? "Fehlende Standardbekleidung für alle aktiven Mitglieder ergänzen"
+        : "Alle aktiven Mitglieder besitzen bereits die sechs Standard-Kleidungsstücke.";
+    }
+    if (target) {
+      target.innerHTML = incomplete.map(({ member, missing }) => {
+        const name = [member.first_name, member.last_name].filter(Boolean).join(" ");
+        return '<div class="standard-clothing-request"><div><strong>' + escapeHtml(name) +
+          '</strong><small>' + missing.length + ' Standardartikel fehlen</small></div>' +
+          '<button type="button" class="secondary" data-create-standard-for="' + escapeHtml(member.id) + '"' +
+          (canManage() ? "" : " disabled") + '>Standardbekleidung für ' + escapeHtml(name) + ' anlegen</button></div>';
+      }).join("") || '<p class="muted">Alle aktiven Mitglieder sind vollständig mit Standardbekleidung erfasst.</p>';
+      target.querySelectorAll("[data-create-standard-for]").forEach(requestButton => {
+        requestButton.onclick = () => createStandardClothingForMember(requestButton.dataset.createStandardFor, requestButton);
+      });
+    }
+  }
+
   function updateMemberSelect() {
     const select = $("clothingMember");
     if (!select) return;
@@ -24,6 +66,7 @@
         </option>
       `).join("");
     select.value = selected;
+    updateStandardClothingControls();
   }
 
   function bindMemberLockerAutofill() {
@@ -83,6 +126,7 @@
       });
     }
     bindEditButtons();
+    updateStandardClothingControls();
   }
 
   function bindEditButtons() {
@@ -165,65 +209,53 @@
     };
   }
 
+  async function insertMissingStandardClothing(members, button) {
+    const rows = [];
+    members.forEach(member => missingStandardItems(member).forEach(item => rows.push({
+      member_id: member.id, item, size: null, locker_number: null, created_by: getUserId()
+    })));
+    if (!rows.length) {
+      showMessage("Die Standardbekleidung ist bereits vollständig angelegt.");
+      updateStandardClothingControls();
+      return;
+    }
+    if (button) button.disabled = true;
+    try {
+      const { error } = await getSupabase().from("clothing").insert(rows);
+      if (error) throw error;
+      showMessage(rows.length + " fehlende Standard-Bekleidungseinträge wurden angelegt. Vorhandene Einträge blieben unverändert.");
+      await reload();
+    } catch (error) {
+      showMessage("Standardbekleidung konnte nicht angelegt werden: " + error.message);
+    } finally {
+      updateStandardClothingControls();
+    }
+  }
+
   async function createStandardClothingForAllMembers() {
     if (!canManage()) {
       showMessage("Du hast keine Berechtigung, Standardbekleidung anzulegen.");
       return;
     }
-
-    const members = getMembers().filter(member => !member.leave_date);
+    const members = activeMembers();
     if (!members.length) {
       showMessage("Es sind keine aktiven Mitglieder vorhanden.");
       return;
     }
+    await insertMissingStandardClothing(members, $("createStandardClothingButton"));
+  }
 
-    const standardItems = [
-      "JF-Helm",
-      "JF-Handschuhe",
-      "JF-Winterjacke",
-      "JF-Jacke",
-      "JF-Hose",
-      "JF-Sicherheitsstiefel"
-    ];
-
-    const existing = new Set(
-      getClothing()
-        .filter(item => item.member_id)
-        .map(item => String(item.member_id) + "::" + String(item.item).toLowerCase())
-    );
-
-    const rows = [];
-    members.forEach(member => {
-      standardItems.forEach(item => {
-        const key = String(member.id) + "::" + item.toLowerCase();
-        if (existing.has(key)) return;
-        rows.push({
-          member_id: member.id,
-          item,
-          size: null,
-          locker_number: null,
-          created_by: getUserId()
-        });
-      });
-    });
-
-    if (!rows.length) {
-      showMessage("Die Standardbekleidung ist bei allen aktiven Mitgliedern bereits vollständig angelegt.");
+  async function createStandardClothingForMember(memberId, button) {
+    if (!canManage()) {
+      showMessage("Du hast keine Berechtigung, Standardbekleidung anzulegen.");
       return;
     }
-
-    const button = $("createStandardClothingButton");
-    if (button) button.disabled = true;
-    try {
-      const { error } = await getSupabase().from("clothing").insert(rows);
-      if (error) throw error;
-      showMessage(rows.length + " Bekleidungseinträge für " + members.length + " aktive Mitglieder wurden angelegt. Vorhandene Einträge blieben unverändert.");
-      await reload();
-    } catch (error) {
-      showMessage("Standardbekleidung konnte nicht vollständig angelegt werden: " + error.message);
-    } finally {
-      if (button) button.disabled = false;
+    const member = activeMembers().find(entry => String(entry.id) === String(memberId));
+    if (!member) {
+      showMessage("Das aktive Mitglied konnte nicht gefunden werden.");
+      return;
     }
+    await insertMissingStandardClothing([member], button);
   }
 
   function printOverview() {
@@ -313,6 +345,7 @@
     bindForm();
     const standardButton = $("createStandardClothingButton");
     if (standardButton) standardButton.onclick = createStandardClothingForAllMembers;
+    updateStandardClothingControls();
     const printButton = $("printClothing");
     if (printButton) printButton.onclick = printOverview;
   }
