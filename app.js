@@ -636,7 +636,30 @@ function getCalendarBirthdays() {
   return result;
 }
 
+let calendarInitialPositioned = false;
+
 function renderCalendar() {
+  // Beim ersten Öffnen die Woche des nächsten Dienstes zeigen, falls die
+  // aktuelle Woche keine Termine enthält. Danach bleibt die Navigation frei.
+  if (!calendarInitialPositioned && (cache.events || []).length) {
+    const now = new Date();
+    const weekStart = new Date(now);
+    weekStart.setHours(0,0,0,0);
+    weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekEnd.getDate() + 7);
+    const hasCurrentWeekEvent = cache.events.some(event => {
+      const start = new Date(event.starts_at);
+      return Number.isFinite(start.getTime()) && start >= weekStart && start < weekEnd;
+    });
+    if (!hasCurrentWeekEvent) {
+      const next = cache.events
+        .filter(event => event.starts_at && new Date(event.starts_at).getTime() >= now.getTime())
+        .sort((a,b) => new Date(a.starts_at) - new Date(b.starts_at))[0];
+      if (next) calendarDate = new Date(next.starts_at);
+    }
+    calendarInitialPositioned = true;
+  }
   window.JUVIS_CALENDAR_UI?.render({
     getEvents: () => [...cache.events, ...getCalendarBirthdays()],
     calendarDate,
