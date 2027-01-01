@@ -1,0 +1,23 @@
+/* JF DIGITAL – Wartungsfensterverwaltung */
+.maintenance-periods-heading{align-items:center;gap:12px;flex-wrap:wrap}
+.maintenance-period-list{display:grid;gap:10px;margin-top:14px}
+.maintenance-period-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.maintenance-period-main{min-width:0;flex:1}
+.maintenance-period-title-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.maintenance-period-row p{margin:6px 0;color:var(--muted)}
+.maintenance-period-row small{color:var(--muted)}
+.maintenance-period-state{font-size:11px;font-weight:700;border-radius:999px;padding:4px 9px;background:var(--surface-2,#eee);color:var(--muted)}
+.maintenance-period-row.is-active{border-color:color-mix(in srgb,#d94b32 45%,var(--line))}
+.maintenance-period-row.is-active .maintenance-period-state{background:rgba(217,75,50,.13);color:#c53d27}
+.maintenance-period-row.is-upcoming .maintenance-period-state{background:rgba(40,120,210,.12);color:#2878b5}
+.maintenance-period-actions{display:flex;gap:7px;flex-wrap:wrap}
+.maintenance-editor-overlay{position:fixed;inset:0;z-index:10020;display:grid;place-items:center;padding:20px;background:rgba(10,18,32,.48);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.maintenance-editor-overlay.hidden{display:none}
+.maintenance-editor-dialog{width:min(560px,100%);max-height:min(88vh,780px);overflow:auto;padding:22px;border:1px solid var(--line);border-radius:22px;background:var(--panel);box-shadow:0 24px 80px rgba(0,0,0,.24);display:flex;flex-direction:column;gap:10px}
+.maintenance-editor-dialog h2{margin:0}
+.maintenance-editor-dates{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.maintenance-editor-dates>div{min-width:0}
+.maintenance-editor-dates input{width:100%;min-width:0}
+.maintenance-editor-actions{justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+@media(max-width:620px){.maintenance-period-row{align-items:stretch;flex-direction:column}.maintenance-period-actions>*{flex:1}.maintenance-editor-overlay{align-items:end;padding:0}.maintenance-editor-dialog{width:100%;max-height:92dvh;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}.maintenance-editor-dates{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.maintenance-period-row{animation:maintenancePeriodIn .28s ease both}@keyframes maintenancePeriodIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}}
