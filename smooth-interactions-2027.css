@@ -1,0 +1,26 @@
+/* JF DIGITAL – ruhige Übergänge und modale Mitgliederkartei */
+#supportAdminList{contain:layout style}
+.support-ticket-row{opacity:0;transform:translateY(9px) scale(.99);animation:jfTicketArrive .38s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--ticket-index,0) * 38ms);transition:transform .22s cubic-bezier(.2,.8,.2,1),border-color .22s ease,background .22s ease,box-shadow .22s ease}
+.support-ticket-row:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--red) 35%,var(--line));box-shadow:var(--shadow-sm)}
+.support-ticket-row:active{transform:scale(.985)}
+.support-admin-detail{transition:opacity .2s ease,transform .24s cubic-bezier(.2,.8,.2,1)}
+.support-admin-detail.is-changing{opacity:0;transform:translateY(7px)}
+.support-admin-detail.is-ready{animation:jfDetailArrive .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes jfTicketArrive{to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes jfDetailArrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Mitgliederkartei: Form und Detail als eigene Ebene statt im Seitenfluss */
+#members:has(#memberFormPanel:not(.hidden)),
+#members:has(#memberDetailPanel:not(.hidden)){position:relative}
+#members:has(#memberFormPanel:not(.hidden))::before,
+#members:has(#memberDetailPanel:not(.hidden))::before{content:"";position:fixed;inset:0;z-index:500;background:rgba(12,18,27,.48);backdrop-filter:blur(7px) saturate(125%);-webkit-backdrop-filter:blur(7px) saturate(125%);animation:jfMemberBackdrop .22s ease both}
+#members #memberFormPanel:not(.hidden),
+#members #memberDetailPanel:not(.hidden){position:fixed;z-index:501;left:50%;top:50%;transform:translate(-50%,-50%);width:min(720px,calc(100vw - 32px));max-width:720px;max-height:min(88dvh,900px);overflow-y:auto;overscroll-behavior:contain;margin:0;padding:clamp(18px,3vw,30px);border:1px solid var(--jf-glass-border,var(--border));border-radius:24px;background:var(--jf-glass-bg,var(--panel));box-shadow:0 28px 90px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.3);backdrop-filter:blur(28px) saturate(160%);-webkit-backdrop-filter:blur(28px) saturate(160%);animation:jfMemberModalIn .28s cubic-bezier(.2,.8,.2,1) both}
+#members #memberFormPanel form{display:grid;gap:10px}
+#members #memberFormPanel .row{gap:12px}
+#members #memberFormPanel .form-actions{position:sticky;bottom:-30px;padding:14px 0 2px;background:linear-gradient(transparent,var(--panel) 22%);backdrop-filter:blur(8px)}
+#members #memberDetailPanel .mainhead{position:sticky;top:-30px;padding:4px 0 12px;background:var(--jf-glass-bg,var(--panel));backdrop-filter:blur(14px);z-index:1}
+@keyframes jfMemberBackdrop{from{opacity:0}to{opacity:1}}
+@keyframes jfMemberModalIn{from{opacity:0;translate:0 14px;scale:.975}to{opacity:1;translate:0 0;scale:1}}
+@media(max-width:600px){#members #memberFormPanel:not(.hidden),#members #memberDetailPanel:not(.hidden){top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:calc(100vw - 20px);max-height:calc(92dvh - env(safe-area-inset-bottom));border-radius:22px;padding:18px}#members #memberFormPanel .row{display:grid;grid-template-columns:1fr}#members #memberFormPanel .form-actions{bottom:-18px}}
+@media(prefers-reduced-motion:reduce){.support-ticket-row,.support-admin-detail,#members #memberFormPanel:not(.hidden),#members #memberDetailPanel:not(.hidden),#members:has(#memberFormPanel:not(.hidden))::before,#members:has(#memberDetailPanel:not(.hidden))::before{animation:none!important;transition:none!important;opacity:1;transform:none}}
