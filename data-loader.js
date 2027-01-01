@@ -155,6 +155,28 @@
       console.error("JF DIGITAL – Daten konnten nicht dargestellt werden:", error);
     }
 
+    // Diagnosewerte für die Fehlersuche: unterscheiden zwischen Daten,
+    // die Supabase geliefert hat, und Elementen, die tatsächlich gerendert wurden.
+    window.JUVIS_DATA_DIAGNOSTICS = {
+      loadedAt: new Date().toISOString(),
+      clientReady: Boolean(getSupabase?.() || window.JUVIS_SUPABASE_CLIENT),
+      counts: {
+        members: (cache.members || []).length,
+        events: (cache.events || []).length,
+        awards: (cache.awards || []).length,
+        participants: (cache.eventParticipants || []).length,
+        clothing: (cache.clothing || []).length,
+        documents: (cache.docs || []).length
+      },
+      rendered: {
+        members: document.getElementById("memberList")?.querySelectorAll("[data-open-member]").length || 0,
+        awards: document.getElementById("awardList")?.querySelectorAll(".entry").length || 0,
+        dashboardStats: document.getElementById("dashboardStats")?.querySelectorAll(".dashboard-stat").length || 0
+      },
+      failures: [...failures]
+    };
+    console.info("JF DIGITAL – Datenstatus:", window.JUVIS_DATA_DIAGNOSTICS);
+
     if (failures.length) {
       showMessage("Einige Daten konnten nicht geladen werden. Andere Bereiche bleiben weiterhin nutzbar. " + failures.join(" · "));
     }
