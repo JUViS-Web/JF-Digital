@@ -179,8 +179,9 @@
     finally{button.disabled=false;input.focus();}
   }
   function subscribeLive(){
-    if(liveChannel)getSupabase().removeChannel(liveChannel);
-    liveChannel=getSupabase().channel("juvis-messenger-live")
+    const supabase = client();
+    if(liveChannel)supabase.removeChannel(liveChannel);
+    liveChannel=supabase.channel("juvis-messenger-live")
       .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages"},async payload=>{
         await loadConversations();
         if(activeType==="direct"&&payload.new?.conversation_id===activeId){if(payload.new.sender_id!==getUser()?.id)await markRead();await loadMessages();}
