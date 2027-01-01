@@ -75,6 +75,43 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 18%, transparent);
 }
 
+#appView > .layout > .nav .support-nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px;
+  border-radius: 13px;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+#appView > .layout.nav-expanded > .nav .support-nav-link {
+  justify-content: flex-start;
+  padding-inline: 12px;
+}
+#appView > .layout > .nav .support-nav-link:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+#appView > .layout > .nav .support-nav-link .nav-icon {
+  width: 24px;
+  flex: 0 0 24px;
+  text-align: center;
+}
+#appView > .layout > .nav .support-nav-link .nav-label {
+  display: none;
+  opacity: 0;
+  transform: translateX(-5px);
+  transition: opacity var(--motion-fast) ease, transform var(--motion-normal) var(--ease-standard);
+}
+#appView > .layout.nav-expanded > .nav .support-nav-link .nav-label {
+  display: inline;
+  opacity: 1;
+  transform: none;
+}
+
 #appView > .layout > .nav .nav-icon {
   width: 24px;
   flex: 0 0 24px;
