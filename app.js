@@ -195,8 +195,12 @@ $("navToggle").addEventListener("click", () => {
 
   window.addEventListener("unhandledrejection", event => {
     const reason = event.reason;
+    const detail = reason?.stack || reason?.message || String(reason);
     console.error("JUVIS – nicht behandelter asynchroner Fehler:", reason);
-    msg("Ein Hintergrundvorgang ist fehlgeschlagen: " + (reason?.message || String(reason)));
+    window.JUVIS_LAST_ASYNC_ERROR = detail;
+    msg("Ein Hintergrundvorgang ist fehlgeschlagen: " +
+      (reason?.message || String(reason)) +
+      (reason?.stack ? " · " + reason.stack.split("\\n").slice(1,3).join(" | ") : ""));
   });
 
   function msg(text, auth = false) {
@@ -716,7 +720,7 @@ function renderCalendar() {
   canEdit: () => hasPermission("events.update"),
   canDelete: () => hasPermission("events.delete"),
   canCancel: () => hasPermission("services.cancel"),
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUserId: () => user?.id,
   reload: load,
   showMessage: msg,
@@ -763,7 +767,7 @@ async function renderServiceBook() {
 
 window.JUVIS_SERVICE_BOOK_UI.init({
   getEvents: () => cache.events,
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   canManage: () => hasPermission("services.update"),
   canView: () => hasPermission("attendance.view_all"),
   escapeHtml: esc,
@@ -776,14 +780,14 @@ window.JUVIS_SERVICE_BOOK_ATTENDANCE_UI.init({
   getAttendance: () => cache.attendance,
   getEventParticipants: () => cache.eventParticipants,
   getRegistrations: () => cache.eventRegistrations,
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   canManage: () => hasPermission("attendance.update"),
   canView: () => hasPermission("attendance.view_all"),
   escapeHtml: esc
 });
 
 window.JUVIS_SERVICE_BOOK_ACTIONS.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUserId: () => user?.id,
   canManage: () => hasPermission("services.update"),
   refreshServiceBook: renderServiceBook
@@ -796,7 +800,7 @@ async function renderAbsences() {
 window.JUVIS_ABSENCES_UI.init({
   getMembers: () => cache.members,
   getEvents: () => cache.events,
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUser: () => user,
   getRole: role,
   canManage: () => ["admin", "jf_wart", "jf_stellvertreter", "betreuer"].includes(role()),
@@ -864,7 +868,7 @@ window.JUVIS_SERVICE_BOOK_UI.bindBackButton(showPage);
 
       updateRoleNavigation();
       window.JUVIS_PAGER_UI?.init({
-        getSupabase: () => sb,
+        getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
         getUser: () => user,
         getRole: role,
         canCreate: () => hasPermission("pager.create"),
@@ -1179,7 +1183,7 @@ window.JUVIS_CALENDAR_UI.bindEventForm({
 });
 
 window.JUVIS_FEGEDIENST_ACTIONS.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUserId: () => user?.id
 });
 
@@ -1198,7 +1202,7 @@ window.JUVIS_FEGEDIENST_UI.bindFormSubmit({
 
 
 window.JUVIS_ATTENDANCE_CORRECTIONS_UI.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   canReview: () => hasPermission("attendance.correction_approve"),
   canView: () => ["admin","jf_wart","jf_stellvertreter"].includes(role()),
   getMember: memberId => cache.members.find(member => String(member.id) === String(memberId)),
@@ -1212,7 +1216,7 @@ window.JUVIS_ATTENDANCE_ACTIONS.init({
   canRequestCorrection: () => hasPermission("attendance.correction_request"),
   getAttendance: () => cache.attendance,
   showMessage: msg,
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUserId: () => user?.id,
   getCurrentEventId: () => window.currentServiceBookEventId,
   setCurrentEventId: eventId => { window.currentServiceBookEventId = eventId; },
@@ -1223,7 +1227,7 @@ window.JUVIS_ATTENDANCE_ACTIONS.init({
 });
 
 window.JUVIS_DATA_LOADER.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getCache: () => cache,
   canViewAttendance: () => hasPermission("attendance.view_all"),
   canManageFegedienst: () => hasPermission("services.create"),
@@ -1233,7 +1237,7 @@ window.JUVIS_DATA_LOADER.init({
 });
 
 window.JUVIS_DATA_ACTIONS.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUserId: () => user?.id,
   canAdd: canAddTable,
   canDelete: canDeleteTable,
@@ -1244,7 +1248,7 @@ window.JUVIS_DATA_ACTIONS.init({
 });
 
 window.JUVIS_SERVICE_GROUPS_UI.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getMembers: () => cache.members,
   getCache: () => cache,
   canManage: () => hasPermission("events.manage_participants"),
@@ -1261,7 +1265,7 @@ window.JUVIS_EVENT_ACTIONS.init({
 });
 
 window.JUVIS_GUARDIAN_ABSENCE_UI.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUser: () => user,
   getRole: role,
   getMembers: () => cache.members,
@@ -1270,7 +1274,7 @@ window.JUVIS_GUARDIAN_ABSENCE_UI.init({
 });
 
 window.JUVIS_MEMBER_PORTAL_UI.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUser: () => user,
   getRole: role,
   getMembers: () => cache.members,
@@ -1280,7 +1284,7 @@ window.JUVIS_MEMBER_PORTAL_UI.init({
 });
 
 window.JUVIS_POLLS_UI.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUser: () => user,
   getProfile: () => profile,
   getRole: role,
@@ -1290,14 +1294,14 @@ window.JUVIS_POLLS_UI.init({
 });
 
 window.JUVIS_MESSAGE_FORMS_UI.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUser: () => user,
   getRole: role,
   canManage: () => ["admin","jf_wart","jf_stellvertreter","betreuer","leader","jugendsprecher","stv_jugendsprecher"].includes(role())
 });
 
 window.JUVIS_MESSAGES_UI.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUser: () => user,
   getRole: role,
   canSend: () => hasPermission("messages.send_members") || hasPermission("messages.send_groups"),
@@ -1305,13 +1309,13 @@ window.JUVIS_MESSAGES_UI.init({
 });
 
 window.JUVIS_MESSENGER_UI.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUser: () => user,
   getRole: role
 });
 
 window.JUVIS_DASHBOARD_UI.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getRole: role,
   getUser: () => user,
   getCache: () => cache,
@@ -1341,22 +1345,22 @@ window.JUVIS_PROFILE_UI.init({
 });
 
 window.JUVIS_ADMIN_UI.init({
-  getSupabase: () => sb, getUser: () => user, isAdmin, canManageUsers,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null, getUser: () => user, isAdmin, canManageUsers,
   getMembers: () => cache.members, reloadData: load, escapeHtml: esc, showMessage: msg
 });
 
 window.JUVIS_SETTINGS_UI?.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUser: () => user
 });
 
 window.JUVIS_CALENDAR_SUBSCRIPTION_UI?.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUser: () => user
 });
 
 window.JUVIS_PUSH_ADMIN_UI.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUser: () => user,
   canSend: canSendPush,
   canSendBroad: canSendPushBroad,
@@ -1372,14 +1376,14 @@ window.JUVIS_AWARDS_UI.init({
 window.JUVIS_SCANNER_UI.init({
   getClothing: () => cache.clothing,
   getMembers: () => cache.members,
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   canScan: () => ["admin", "jf_wart", "jugendsprecher", "betreuer"].includes(role()),
   showMessage: msg,
   reload: load
 });
 
 window.JUVIS_LOCKER_MANAGEMENT_UI.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUserId: () => user?.id,
   getMembers: () => cache.members,
   canManage: () => ["admin", "jf_wart", "jugendsprecher", "betreuer"].includes(role()),
@@ -1388,7 +1392,7 @@ window.JUVIS_LOCKER_MANAGEMENT_UI.init({
 });
 
 window.JUVIS_DOCUMENTS_UI.init({
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getDocuments: () => cache.docs,
   escapeHtml: esc,
   makeRemoveButton: removeButton,
@@ -1405,7 +1409,7 @@ window.JUVIS_DOCUMENTS_UI.init({
 window.JUVIS_CLOTHING_UI.init({
   getMembers: () => cache.members,
   getClothing: () => cache.clothing,
-  getSupabase: () => sb,
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUserId: () => user?.id,
   canManage: () => hasPermission("clothing.assign"),
   escapeHtml: esc,
