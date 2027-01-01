@@ -1189,28 +1189,28 @@
   </div>
 </section>
 <section id="scanner" class="page hidden">
-  <div class="panel">
-    <h2>Bekleidungs- und Spindscanner</h2>
-    <p class="muted">Der Scanner erkennt JUV-K-… als Kleidung und JUV-S-… als Spind. Bei Ausgabe und Spindwechsel bleibt der zuletzt gescannte Ziel-Spind für weitere Kleidungsstücke ausgewählt.</p>
-    <div class="scanner-actions" role="group" aria-label="Scan-Aktion">
-      <button type="button" class="secondary" data-scan-action="lookup" aria-pressed="true">Nur scannen</button>
-      <button type="button" class="secondary" data-scan-action="assign" aria-pressed="false">Kleidung zuordnen</button>
-      <button type="button" class="secondary" data-scan-action="move" aria-pressed="false">Spindwechsel</button>
-      <button type="button" class="secondary" data-scan-action="return" aria-pressed="false">Rücknahme</button>
-      <button type="button" class="secondary" data-scan-action="dispose" aria-pressed="false">Ausmustern</button>
+  <div class="panel scanner-page-panel">
+    <div class="scanner-page-heading"><div><h2>Barcode-Scanner</h2><p class="muted">Wähle zuerst aus, was du erledigen möchtest. Anschließend führt dich der Scanner durch die benötigten Schritte.</p></div><span class="scanner-ready-pill" id="scannerReadyState">Bereit</span></div>
+    <div class="scanner-step-heading"><span>01</span><div><strong>Aktion auswählen</strong><small>Was möchtest du durchführen?</small></div></div>
+    <div class="scanner-action-grid" id="scannerActionGrid">
+      <button type="button" class="scanner-action-card is-selected" data-scan-action="lookup" aria-pressed="true"><span class="scanner-action-icon">⌕</span><strong>Code prüfen</strong><small>Informationen zu Kleidung oder Spind anzeigen</small></button>
+      <button type="button" class="scanner-action-card" data-scan-action="assign" aria-pressed="false"><span class="scanner-action-icon">＋</span><strong>Kleidung zuordnen</strong><small>Kleidungsstück einem Mitglied und Spind zuweisen</small></button>
+      <button type="button" class="scanner-action-card" data-scan-action="move" aria-pressed="false"><span class="scanner-action-icon">⇄</span><strong>Spind wechseln</strong><small>Kleidungsstück einem anderen Spind zuordnen</small></button>
+      <button type="button" class="scanner-action-card" data-scan-action="return" aria-pressed="false"><span class="scanner-action-icon">↩</span><strong>Rücknahme</strong><small>Ausgegebenes Kleidungsstück zurücknehmen</small></button>
+      <button type="button" class="scanner-action-card" data-scan-action="dispose" aria-pressed="false"><span class="scanner-action-icon">⌫</span><strong>Ausmustern</strong><small>Kleidungsstück dauerhaft ausmustern</small></button>
     </div>
-    <div class="scanner-workflow-panel">
-      <label for="scanMember">Mitglied (nur bei neuer Zuordnung erforderlich)</label>
-      <select id="scanMember"><option value="">Mitglied aus Kleidungseintrag übernehmen</option></select>
-      <p class="muted tiny">Für die Zuordnung und den Spindwechsel kannst du zuerst den Spind und danach beliebig viele Kleidungsstücke scannen – oder zuerst ein Kleidungsstück und anschließend den Spind.</p>
+    <div class="scanner-step-heading"><span>02</span><div><strong>Angaben ergänzen</strong><small>Nur die Angaben, die für diese Aktion benötigt werden.</small></div></div>
+    <div id="scannerOptions" class="scanner-options">
+      <div class="scanner-option-field" id="scanMemberField" hidden><label for="scanMember">Mitglied</label><select id="scanMember"><option value="">Mitglied aus Kleidungseintrag übernehmen</option></select><small>Nur auswählen, wenn das Kleidungsstück noch keinem Mitglied zugeordnet ist.</small></div>
+      <p class="scanner-hint" id="scannerActionHint">Es sind keine weiteren Angaben erforderlich.</p>
     </div>
-    <div id="qr-reader" class="qr-reader"></div>
-    <div class="row scanner-actions">
-      <button type="button" id="startScan">Scannen</button>
-      <button type="button" id="stopScan" class="secondary">Scanner stoppen</button>
+    <div class="scanner-step-heading"><span>03</span><div><strong>Barcode scannen</strong><small>Halte den Code gut lesbar vor die Rückkamera.</small></div></div>
+    <div class="scanner-camera-shell">
+      <div class="scanner-camera-top"><strong>Kamera</strong><span id="scannerCameraStatus">Noch nicht gestartet</span></div>
+      <div id="qr-reader" class="qr-reader"><div class="scanner-camera-placeholder"><span>▥</span><strong>Kamera ist ausgeschaltet</strong><small>Tippe auf „Kamera starten“, um einen Barcode zu erfassen.</small></div></div>
+      <div class="scanner-camera-actions"><button type="button" id="startScan">Kamera starten</button><button type="button" id="stopScan" class="secondary" disabled>Stoppen</button></div>
     </div>
-    <label for="manualCode">Code manuell eingeben</label>
-    <div class="scanner-manual-row"><input id="manualCode" placeholder="JUV-K-000001 oder JUV-S-000001" autocomplete="off"><button type="button" id="lookupCode">Verarbeiten</button></div>
+    <div class="scanner-manual-panel"><label for="manualCode">Alternativ: Code manuell eingeben</label><div class="scanner-manual-row"><input id="manualCode" placeholder="z. B. JUV-K-000001" autocomplete="off" autocapitalize="characters"><button type="button" id="lookupCode" class="secondary">Code verarbeiten</button></div></div>
     <div id="scanResult" class="scanner-status hidden" role="status" aria-live="polite"></div>
   </div>
 </section>
@@ -1221,7 +1221,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>if(window.pdfjsLib){window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";}</script>
-<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/index.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <script src="theme.js"></script>
 <script src="jf-dialogs.js?v=top-layer-20261212-1"></script>
@@ -1246,7 +1247,7 @@
   <script src="service-book-attendance-ui.js?v=event-decline-reason-20261206-1"></script>
   <script src="service-book-actions-ui.js"></script>
 <script src="documents-ui.js?v=uploads-modal-20270101-1"></script>
-<script src="scanner-ui.js?v=scan-camera-fix-20261214-1"></script>
+<script src="scanner-ui.js?v=action-workflow-zxing-20270101-1"></script>
 <script src="locker-management.js?v=20261207-5"></script>
 <script src="awards-ui.js"></script>
 <script src="admin-ui.js?v=guardian-account-error-20261206-2"></script>
