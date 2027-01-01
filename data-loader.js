@@ -20,6 +20,16 @@
     return rows.filter(event => event.service_year_id === year.id);
   }
 
+  function supabaseClient() {
+    // Der Callback aus app.js bleibt die bevorzugte Quelle. Der globale
+    // Client dient als Fallback, falls ein Modulstart vor init() erfolgt.
+    const client = getSupabase?.() || window.JUVIS_SUPABASE_CLIENT || null;
+    if (!client || typeof client.from !== "function") {
+      throw new Error("Supabase-Client ist noch nicht initialisiert. Bitte Seite neu laden und erneut anmelden.");
+    }
+    return client;
+  }
+
   async function db(table) {
     const orderColumn =
       table === "events" ? "starts_at" :
@@ -27,7 +37,7 @@
       table === "event_registrations" ? "responded_at" :
       "created_at";
 
-    const { data, error } = await getSupabase()
+    const { data, error } = await supabaseClient()
       .from(table)
       .select("*")
       .order(orderColumn, {
@@ -61,7 +71,7 @@
       ["Bekleidung", async () => { cache.clothing = await db("clothing"); }],
       ["Dokumente und Links", async () => { cache.docs = await db("documents"); }],
       ["Geburtstage", async () => {
-        const { data, error } = await getSupabase().rpc("juvis_get_calendar_birthdays");
+        const { data, error } = await supabaseClient().rpc("juvis_get_calendar_birthdays");
         if (error) throw error;
         cache.birthdays = data || [];
       }],
