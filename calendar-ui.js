@@ -189,6 +189,26 @@
 }
 
 
+  function updateCalendarModeControl(mode) {
+    const group = document.querySelector(".calendar-modes");
+    if (!group) return;
+    let indicator = group.querySelector(".calendar-mode-indicator");
+    if (!indicator) {
+      indicator = document.createElement("span");
+      indicator.className = "calendar-mode-indicator";
+      indicator.setAttribute("aria-hidden", "true");
+      group.prepend(indicator);
+    }
+    const buttons = [...group.querySelectorAll("[data-calendar-mode]")];
+    const activeIndex = Math.max(0, buttons.findIndex(button => button.dataset.calendarMode === mode));
+    group.style.setProperty("--calendar-mode-index", activeIndex);
+    buttons.forEach(button => {
+      const active = button.dataset.calendarMode === mode;
+      button.classList.toggle("is-selected", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+  }
+
   function bindNavigation(options = {}) {
     window.JUVIS_CALENDAR_REFRESH = options.render;
     const $ = id => document.getElementById(id);
@@ -355,18 +375,41 @@
       };
     }
 
-    document.querySelectorAll("[data-calendar-mode]").forEach(button => {
+    const modeButtons = [...document.querySelectorAll("[data-calendar-mode]")];
+    updateCalendarModeControl(options.getCalendarMode?.() || "week");
+    modeButtons.forEach(button => {
       button.onclick = () => {
+        if (button.dataset.calendarMode === options.getCalendarMode?.()) return;
         options.setCalendarMode(button.dataset.calendarMode);
-
-        document.querySelectorAll("[data-calendar-mode]").forEach(modeButton => {
-          modeButton.classList.remove("primary");
-        });
-
-        button.classList.add("primary");
+        updateCalendarModeControl(button.dataset.calendarMode);
         options.render();
       };
     });
+
+    const calendarContainer = $("calendarView");
+    if (calendarContainer && !calendarContainer.dataset.gesturesBound) {
+      calendarContainer.dataset.gesturesBound = "true";
+      let startX = 0;
+      let startY = 0;
+      let tracking = false;
+      calendarContainer.addEventListener("touchstart", event => {
+        if (event.touches.length !== 1 || event.target.closest("[data-event-card]")) {
+          tracking = false;
+          return;
+        }
+        startX = event.touches[0].clientX;
+        startY = event.touches[0].clientY;
+        tracking = true;
+      }, {passive:true});
+      calendarContainer.addEventListener("touchend", event => {
+        if (!tracking || !event.changedTouches.length) return;
+        tracking = false;
+        const dx = event.changedTouches[0].clientX - startX;
+        const dy = event.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+        changeDate(dx < 0 ? 1 : -1);
+      }, {passive:true});
+    }
   }
 
   function bindEventForm(options = {}) {
