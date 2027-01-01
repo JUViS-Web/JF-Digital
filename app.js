@@ -98,14 +98,18 @@ $("navToggle").addEventListener("click", () => {
     );
     $("navToggle").textContent = open ? "✕ Menü schließen" : "☰ Menü";
   } else {
-    const collapsed = layout.classList.toggle("nav-collapsed");
+    const expanded = layout.classList.toggle("nav-expanded");
 
-    $("navToggle").setAttribute("aria-expanded", String(!collapsed));
+    $("navToggle").setAttribute("aria-expanded", String(expanded));
     $("navToggle").setAttribute(
       "aria-label",
-      collapsed ? "Navigation ausklappen" : "Navigation einklappen"
+      expanded ? "Navigation einklappen" : "Navigation ausklappen"
     );
-    $("navToggle").textContent = collapsed ? "☰" : "☰ Menü";
+    $("navToggle").setAttribute(
+      "title",
+      expanded ? "Navigation einklappen" : "Navigation ausklappen"
+    );
+    $("navToggle").innerHTML = '<span aria-hidden="true">' + (expanded ? "‹" : "☰") + '</span>';
   }
 });
 
