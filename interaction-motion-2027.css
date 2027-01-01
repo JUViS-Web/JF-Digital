@@ -66,7 +66,7 @@
     linear-gradient(145deg, rgba(255,255,255,.82), rgba(255,255,255,.35) 48%, rgba(255,255,255,.16)),
     color-mix(in srgb, var(--panel) 90%, transparent);
   box-shadow: 0 2px 8px rgba(20,25,35,.12), inset 0 1px 0 rgba(255,255,255,.85);
-  transform: translateX(calc(var(--calendar-mode-index) * (100% + 4px)));
+  transform: translateX(var(--calendar-mode-offset, 100%)) translateX(var(--calendar-mode-gap-offset, 4px));
   transition: transform .42s cubic-bezier(.22,1,.36,1), background .25s ease, box-shadow .25s ease;
   pointer-events: none;
 }
