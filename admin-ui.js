@@ -18,6 +18,154 @@
   }
 
 
+
+  const maintenanceTable = "jf_manager_maintenance_periods";
+  let editingMaintenanceId = null;
+
+  function maintenanceDateValue(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return "";
+    const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 16);
+  }
+
+  function closeMaintenanceEditor() {
+    const overlay = $("maintenanceEditorOverlay");
+    if (overlay) {
+      overlay.classList.add("hidden");
+      overlay.setAttribute("aria-hidden", "true");
+    }
+    $("maintenanceEditorForm")?.reset();
+    editingMaintenanceId = null;
+  }
+
+  function openMaintenanceEditor(period = null) {
+    if (!isAdmin()) return;
+    editingMaintenanceId = period?.id || null;
+    $("maintenanceEditorTitle").textContent = period ? "Wartungsfenster bearbeiten" : "Wartungsfenster erstellen";
+    $("maintenancePeriodTitle").value = period?.title || "";
+    $("maintenancePeriodMessage").value = period?.message || "";
+    $("maintenancePeriodStart").value = maintenanceDateValue(period?.starts_at);
+    $("maintenancePeriodEnd").value = maintenanceDateValue(period?.ends_at);
+    $("maintenancePeriodSave").textContent = period ? "Änderungen speichern" : "Wartungsfenster erstellen";
+    const overlay = $("maintenanceEditorOverlay");
+    overlay?.classList.remove("hidden");
+    overlay?.setAttribute("aria-hidden", "false");
+    $("maintenancePeriodTitle")?.focus();
+  }
+
+  function renderMaintenancePeriods(periods = []) {
+    const list = $("maintenancePeriodList");
+    if (!list) return;
+    if (!periods.length) {
+      list.innerHTML = '<p class="muted">Es sind noch keine Wartungsfenster hinterlegt.</p>';
+      return;
+    }
+    const now = Date.now();
+    list.innerHTML = periods.map(period => {
+      const start = new Date(period.starts_at);
+      const end = new Date(period.ends_at);
+      const active = start.getTime() <= now && end.getTime() > now;
+      const upcoming = start.getTime() > now;
+      const state = active ? "Läuft gerade" : upcoming ? "Geplant" : "Beendet";
+      const cls = active ? "is-active" : upcoming ? "is-upcoming" : "is-ended";
+      return `
+        <article class="maintenance-period-row ${cls}">
+          <div class="maintenance-period-main">
+            <div class="maintenance-period-title-line"><strong>${escapeHtml(period.title || "Wartungsarbeiten")}</strong><span class="maintenance-period-state">${state}</span></div>
+            <p>${escapeHtml(period.message || "Keine zusätzliche Beschreibung.")}</p>
+            <small>${escapeHtml(start.toLocaleString("de-DE"))} – ${escapeHtml(end.toLocaleString("de-DE"))}</small>
+          </div>
+          <div class="maintenance-period-actions">
+            <button type="button" class="secondary tiny" data-edit-maintenance="${escapeHtml(period.id)}">Bearbeiten</button>
+            <button type="button" class="secondary tiny danger" data-delete-maintenance="${escapeHtml(period.id)}">Löschen</button>
+          </div>
+        </article>`;
+    }).join("");
+    list.querySelectorAll("[data-edit-maintenance]").forEach(button => {
+      button.addEventListener("click", () => {
+        const period = periods.find(item => String(item.id) === button.dataset.editMaintenance);
+        if (period) openMaintenanceEditor(period);
+      });
+    });
+    list.querySelectorAll("[data-delete-maintenance]").forEach(button => {
+      button.addEventListener("click", async () => {
+        const period = periods.find(item => String(item.id) === button.dataset.deleteMaintenance);
+        if (!period || !isAdmin()) return;
+        if (!await window.JF_DIALOG.confirm("Wartungsfenster „" + (period.title || "Wartungsarbeiten") + "“ wirklich löschen?")) return;
+        button.disabled = true;
+        const status = $("maintenancePeriodsStatus");
+        try {
+          const { error } = await getSupabase().from(maintenanceTable).delete().eq("id", period.id);
+          if (error) throw error;
+          await loadMaintenancePeriods();
+          if (status) status.textContent = "Wartungsfenster gelöscht.";
+        } catch (error) {
+          if (status) status.textContent = "Löschen fehlgeschlagen: " + error.message;
+          button.disabled = false;
+        }
+      });
+    });
+  }
+
+  async function loadMaintenancePeriods() {
+    const list = $("maintenancePeriodList");
+    if (!list || !isAdmin()) return;
+    list.innerHTML = '<p class="muted">Wartungsfenster werden geladen …</p>';
+    try {
+      const { data, error } = await getSupabase().from(maintenanceTable)
+        .select("id,title,starts_at,ends_at,message")
+        .order("starts_at", { ascending: true });
+      if (error) throw error;
+      renderMaintenancePeriods(Array.isArray(data) ? data : []);
+      $("maintenancePeriodsStatus").textContent = "";
+    } catch (error) {
+      list.innerHTML = '<p class="dangertext">Wartungsfenster konnten nicht geladen werden.</p>';
+      $("maintenancePeriodsStatus").textContent = "Datenbankzugriff fehlgeschlagen: " + error.message;
+    }
+  }
+
+  async function saveMaintenancePeriod(event) {
+    event.preventDefault();
+    if (!isAdmin()) return;
+    const form = $("maintenanceEditorForm");
+    const button = $("maintenancePeriodSave");
+    const status = $("maintenancePeriodsStatus");
+    const start = new Date($("maintenancePeriodStart").value);
+    const end = new Date($("maintenancePeriodEnd").value);
+    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) {
+      status.textContent = "Bitte einen gültigen Zeitraum mit Ende nach Beginn angeben.";
+      return;
+    }
+    const payload = {
+      title: $("maintenancePeriodTitle").value.trim(),
+      message: $("maintenancePeriodMessage").value.trim() || null,
+      starts_at: start.toISOString(),
+      ends_at: end.toISOString()
+    };
+    if (!payload.title) {
+      status.textContent = "Bitte einen Titel eingeben.";
+      return;
+    }
+    button.disabled = true;
+    status.textContent = "Wartungsfenster wird gespeichert …";
+    try {
+      const query = getSupabase().from(maintenanceTable);
+      const result = editingMaintenanceId
+        ? await query.update(payload).eq("id", editingMaintenanceId)
+        : await query.insert(payload);
+      if (result.error) throw result.error;
+      closeMaintenanceEditor();
+      status.textContent = "Wartungsfenster gespeichert.";
+      await loadMaintenancePeriods();
+    } catch (error) {
+      status.textContent = "Speichern fehlgeschlagen: " + error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function handleMemberLinkClick(event) {
     const button = event.target.closest("[data-save-member-link]");
     if (!button) return;
@@ -328,7 +476,17 @@
     $("newUserAdminOption")?.classList.toggle("hidden", !isAdmin());
     updateAccountLinkFields();
     $("saveMaintenance")?.addEventListener("click", saveMaintenanceSettings);
+    $("maintenancePeriodAdd")?.addEventListener("click", () => openMaintenanceEditor());
+    $("maintenanceEditorForm")?.addEventListener("submit", saveMaintenancePeriod);
+    $("maintenanceEditorClose")?.addEventListener("click", closeMaintenanceEditor);
+    $("maintenanceEditorCancel")?.addEventListener("click", closeMaintenanceEditor);
+    $("maintenanceEditorOverlay")?.addEventListener("click", event => {
+      if (event.target.id === "maintenanceEditorOverlay") closeMaintenanceEditor();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !$("maintenanceEditorOverlay")?.classList.contains("hidden")) closeMaintenanceEditor();
+    });
   }
 
-  window.JUVIS_ADMIN_UI = { init, loadUsers, loadMaintenanceSettings };
+  window.JUVIS_ADMIN_UI = { init, loadUsers, loadMaintenanceSettings, loadMaintenancePeriods };
 })();
