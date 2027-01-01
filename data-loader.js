@@ -16,8 +16,26 @@
   function keepCurrentYearEvents(cache, rows) {
     const year = activeYear(cache);
     if (!year) return rows;
-    cache.archivedEvents = rows.filter(event => event.service_year_id !== year.id);
-    return rows.filter(event => event.service_year_id === year.id);
+
+    // Termine des aktiven Dienstjahres bleiben vollständig sichtbar.
+    // Zusätzlich werden zukünftige Termine aus bereits angelegten,
+    // nicht archivierten Folge-Dienstjahren geladen. Sonst verschwinden
+    // z. B. Februar-Termine bereits am 1. Januar aus Kalender und Dashboard.
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const availableYears = new Set((cache.serviceYears || [])
+      .filter(item => !item.is_archived)
+      .map(item => String(item.id)));
+    const visible = rows.filter(event => {
+      if (String(event.service_year_id || "") === String(year.id)) return true;
+      const start = event.starts_at ? new Date(event.starts_at) : null;
+      const isFuture = start && Number.isFinite(start.getTime()) && start >= today;
+      const belongsToOpenYear = !event.service_year_id || availableYears.has(String(event.service_year_id));
+      return Boolean(isFuture && belongsToOpenYear);
+    });
+    const visibleIds = new Set(visible.map(event => String(event.id)));
+    cache.archivedEvents = rows.filter(event => !visibleIds.has(String(event.id)));
+    return visible;
   }
 
   function supabaseClient() {
