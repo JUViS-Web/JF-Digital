@@ -8,6 +8,7 @@
   let getParticipants = () => [];
   let escapeHtml = value => String(value ?? "");
   let guardianLinks = [];
+  let directlyLinkedMember = null;
 
   const date = value => value
     ? new Date(value).toLocaleDateString("de-DE")
@@ -20,6 +21,10 @@
     const own = members.filter(member =>
       String(member.auth_user_id || "") === String(user.id || "") && !member.leave_date
     );
+    if (directlyLinkedMember && !directlyLinkedMember.leave_date &&
+        !own.some(member => String(member.id) === String(directlyLinkedMember.id))) {
+      own.push(directlyLinkedMember);
+    }
     const children = getRole() === "erziehungsberechtigte"
       ? members.filter(member =>
           guardianLinks.some(link => link.member_id === member.id) &&
@@ -39,6 +44,18 @@
       guardianLinks = data || [];
     } else {
       guardianLinks = [];
+      directlyLinkedMember = null;
+      const currentUser = getUser();
+      if (currentUser?.id) {
+        const { data, error } = await getSupabase()
+          .from("members")
+          .select("*")
+          .eq("auth_user_id", currentUser.id)
+          .is("leave_date", null)
+          .maybeSingle();
+        if (error) throw error;
+        directlyLinkedMember = data || null;
+      }
     }
     await render();
   }
