@@ -30,8 +30,9 @@
       : "Wartungsarbeiten angekündigt";
 
     text.textContent = [period.title, period.message].filter(Boolean).join(" – ");
-    dates.textContent = "Offline ab: " + start.toLocaleString("de-DE") +
-      " Uhr | Wieder verfügbar ab: " + end.toLocaleString("de-DE") + " Uhr";
+    dates.textContent = (new Date() >= start ? "Wartung seit: " : "Geplant ab: ") +
+      start.toLocaleString("de-DE") + " Uhr | Voraussichtlich verfügbar ab: " +
+      end.toLocaleString("de-DE") + " Uhr";
   }
 
   async function loadMaintenanceNotice() {
@@ -42,19 +43,27 @@
     const now = new Date();
     const until = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     const query = new URLSearchParams({
-      select: "title,starts_at,ends_at,message",
+      select: "id,title,starts_at,ends_at,message",
       starts_at: "lte." + until.toISOString(),
       ends_at: "gt." + now.toISOString(),
       order: "starts_at.asc",
-      limit: "1"
+      limit: "20"
     });
     try {
       const response = await fetch(endpoint + "/rest/v1/jf_manager_maintenance_periods?" + query.toString(), {
-        headers: { apikey: publicKey, Authorization: "Bearer " + publicKey }
+        cache: "no-store",
+        headers: { apikey: publicKey, Authorization: "Bearer " + publicKey, Accept: "application/json" }
       });
-      if (!response.ok) throw new Error("Wartungsinformationen konnten nicht geladen werden.");
+      if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        throw new Error("HTTP " + response.status + (detail ? ": " + detail.slice(0, 180) : ""));
+      }
       const periods = await response.json();
-      renderNotice(Array.isArray(periods) ? periods[0] || null : null);
+      const list = Array.isArray(periods) ? periods : [];
+      const currentTime = Date.now();
+      const current = list.find(period => new Date(period.starts_at).getTime() <= currentTime && new Date(period.ends_at).getTime() > currentTime);
+      const next = list.find(period => new Date(period.starts_at).getTime() > currentTime && new Date(period.ends_at).getTime() > currentTime);
+      renderNotice(current || next || null);
     } catch (error) {
       console.warn("JF DIGITAL Wartungshinweis:", error);
       renderNotice(null);
