@@ -105,20 +105,15 @@
   <section id="messenger" class="page hidden">
   <div class="messenger-layout" id="messengerLayout">
     <aside class="panel messenger-sidebar">
-      <div class="row row-space-between"><h2>Unterhaltungen</h2><button type="button" class="secondary" id="refreshMessenger" aria-label="Chat aktualisieren">↻</button></div>
-      <label for="messengerDirectorySearch">Neuer Einzelchat</label>
-      <input id="messengerDirectorySearch" type="search" placeholder="Nutzer suchen …" autocomplete="off">
-      <div id="messengerDirectory" class="messenger-directory"></div>
-      <div class="messenger-divider"></div>
-      <h3>Gruppenchat erstellen</h3>
-      <form id="messengerGroupForm" class="messenger-group-form">
-        <label for="messengerGroupTitle">Gruppenname</label>
-        <input id="messengerGroupTitle" maxlength="80" required placeholder="z. B. Jugendsprecher-Team">
-        <label>Mitglieder auswählen</label>
-        <div id="messengerGroupMembers" class="messenger-group-members"></div>
-        <button type="submit" id="messengerCreateGroupButton">Gruppe erstellen</button>
-        <p id="messengerGroupCreateStatus" class="muted tiny" aria-live="polite"></p>
-      </form>
+      <div class="row row-space-between messenger-sidebar-heading"><h2>Unterhaltungen</h2><div class="messenger-heading-actions"><button type="button" class="secondary" id="refreshMessenger" aria-label="Chat aktualisieren" title="Aktualisieren">↻</button><button type="button" id="messengerNewChatButton" class="messenger-new-chat" aria-label="Neuen Chat starten" title="Neuen Chat starten">＋</button></div></div>
+      <div id="messengerCreateOverlay" class="messenger-create-overlay hidden" aria-hidden="true">
+        <div class="messenger-create-dialog" role="dialog" aria-modal="true" aria-labelledby="messengerCreateTitle">
+          <div class="messenger-create-header"><div><h3 id="messengerCreateTitle">Neuen Chat starten</h3><p class="muted tiny">Einzelchat oder Gruppenchat erstellen</p></div><button type="button" class="secondary messenger-create-close" id="messengerCreateClose" aria-label="Schließen">×</button></div>
+          <div class="messenger-create-tabs" role="tablist" aria-label="Chattyp"><button type="button" class="active" data-messenger-create-mode="direct" role="tab" aria-selected="true">Einzelchat</button><button type="button" data-messenger-create-mode="group" role="tab" aria-selected="false">Gruppe</button></div>
+          <div id="messengerDirectCreatePanel" class="messenger-create-panel"><label for="messengerDirectorySearch">Person suchen</label><input id="messengerDirectorySearch" type="search" placeholder="Name oder Funktion suchen …" autocomplete="off"><div id="messengerDirectory" class="messenger-directory"></div></div>
+          <div id="messengerGroupCreatePanel" class="messenger-create-panel hidden"><form id="messengerGroupForm" class="messenger-group-form"><label for="messengerGroupTitle">Gruppenname</label><input id="messengerGroupTitle" maxlength="80" required placeholder="z. B. Jugendsprecher-Team"><label>Mitglieder auswählen</label><div id="messengerGroupMembers" class="messenger-group-members"></div><button type="submit" id="messengerCreateGroupButton">Gruppe erstellen</button><p id="messengerGroupCreateStatus" class="muted tiny" aria-live="polite"></p></form></div>
+        </div>
+      </div>
       <div class="messenger-divider"></div>
       <h3>Gruppen</h3>
       <div id="messengerGroupList" class="messenger-conversation-list"><p class="muted">Gruppen werden geladen …</p></div>
