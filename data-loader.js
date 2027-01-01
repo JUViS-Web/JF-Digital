@@ -177,6 +177,21 @@
     };
     console.info("JF DIGITAL – Datenstatus:", window.JUVIS_DATA_DIAGNOSTICS);
 
+    const renderProblems = [];
+    if (window.JUVIS_DATA_DIAGNOSTICS.counts.members > 0 &&
+        window.JUVIS_DATA_DIAGNOSTICS.rendered.members === 0) renderProblems.push("Mitgliederliste");
+    if (window.JUVIS_DATA_DIAGNOSTICS.counts.awards > 0 &&
+        window.JUVIS_DATA_DIAGNOSTICS.rendered.awards === 0) renderProblems.push("Auszeichnungen");
+    if (window.JUVIS_DATA_DIAGNOSTICS.rendered.dashboardStats === 0) renderProblems.push("Dashboard-Kennzahlen");
+
+    if (renderProblems.length) {
+      showMessage("Supabase hat Daten geliefert (" +
+        window.JUVIS_DATA_DIAGNOSTICS.counts.members + " Mitglieder, " +
+        window.JUVIS_DATA_DIAGNOSTICS.counts.events + " Dienste, " +
+        window.JUVIS_DATA_DIAGNOSTICS.counts.awards + " Auszeichnungen). " +
+        "Diese Bereiche wurden im Browser nicht dargestellt: " + renderProblems.join(", ") + ".");
+    }
+
     if (failures.length) {
       showMessage("Einige Daten konnten nicht geladen werden. Andere Bereiche bleiben weiterhin nutzbar. " + failures.join(" · "));
     }
