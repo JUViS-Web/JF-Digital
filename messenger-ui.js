@@ -4,6 +4,13 @@
   let getSupabase=()=>null, getUser=()=>null, getRole=()=>"";
   let directory=[], conversations=[], groups=[], activeId=null, activeType=null, activeMeta=null, liveChannel=null;
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function client(){
+    const instance=getSupabase?.();
+    if(!instance || typeof instance.from!=="function" || typeof instance.rpc!=="function"){
+      throw new Error("Die Supabase-Verbindung ist noch nicht bereit. Bitte erneut anmelden und den Chat aktualisieren.");
+    }
+    return instance;
+  }
   const roleNames={admin:"Administrator",jf_wart:"Jugendfeuerwehrwart",jf_stellvertreter:"Stellvertreter Jugendfeuerwehrwart",betreuer:"Betreuer",jugendsprecher:"Jugendsprecher",stv_jugendsprecher:"Stellvertreter Jugendsprecher",member:"Mitglied",erziehungsberechtigte:"Erziehungsberechtigte",sonstige_funktion:"Sonstige Funktion",leader:"Betreuer"};
   const dateTime=value=>value?new Date(value).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
   function setCreateMode(mode){
@@ -47,20 +54,20 @@
     if(groupHost)groupHost.innerHTML=groups.map(g=>'<button type="button" class="messenger-conversation '+(activeType==="group"&&g.group_id===activeId?"active":"")+'" data-group-id="'+esc(g.group_id)+'"><span class="messenger-avatar">#</span><span class="messenger-conversation-copy"><b>'+esc(g.title)+'</b><small>'+esc(g.last_message||"Gruppenchat · "+g.member_count+" Mitglieder")+'</small></span><span class="messenger-conversation-meta"><small>'+esc(dateTime(g.last_message_at))+'</small>'+(Number(g.unread_count)>0?'<i>'+esc(g.unread_count)+'</i>':"")+'</span></button>').join("")||'<p class="muted tiny">Noch keine Gruppen.</p>';
   }
   async function loadDirectory(){
-    const {data,error}=await getSupabase().rpc("chat_user_directory"); if(error)throw error;
+    const {data,error}=await client().rpc("chat_user_directory"); if(error)throw error;
     directory=data||[]; renderDirectory();
   }
   async function loadConversations(){
     const [direct,group]=await Promise.all([
-      getSupabase().rpc("chat_list_conversations"),
-      getSupabase().rpc("chat_list_groups")
+      client().rpc("chat_list_conversations"),
+      client().rpc("chat_list_groups")
     ]);
     if(direct.error)throw direct.error; if(group.error)throw group.error;
     conversations=direct.data||[]; groups=group.data||[]; renderConversations();
     if(activeId)activeMeta=(activeType==="group"?groups.find(x=>x.group_id===activeId):conversations.find(x=>x.conversation_id===activeId))||activeMeta;
   }
   async function load(){
-    if(!liveChannel&&getSupabase())subscribeLive();
+    if(!liveChannel&&getSupabase?.())subscribeLive();
     const host=$("messengerConversationList"); if(host)host.innerHTML='<p class="muted">Chat wird geladen …</p>';
     try{
       await Promise.all([loadDirectory(),loadConversations()]);
@@ -84,9 +91,10 @@
   async function loadMessages(){
     if(!activeId)return;
     const host=$("messengerMessageList");
+    if(!host)return;
     const table=activeType==="group"?"chat_group_messages":"chat_messages";
     const fk=activeType==="group"?"group_id":"conversation_id";
-    const {data,error}=await getSupabase().from(table).select("id,sender_id,body,created_at").eq(fk,activeId).order("created_at",{ascending:true}).limit(300);
+    const {data,error}=await client().from(table).select("id,sender_id,body,created_at").eq(fk,activeId).order("created_at",{ascending:true}).limit(300);
     if(error){host.textContent="Nachrichten konnten nicht geladen werden: "+error.message;return;}
     host.innerHTML=(data||[]).map(m=>'<article class="messenger-bubble '+(m.sender_id===getUser()?.id?"mine":"theirs")+'"><p>'+esc(m.body).replace(/\n/g,"<br>")+'</p><time>'+esc(dateTime(m.created_at))+'</time></article>').join("")||'<p class="muted tiny messenger-no-messages">Noch keine Nachrichten. Schreibe die erste Nachricht.</p>';
     host.scrollTop=host.scrollHeight;
@@ -95,12 +103,12 @@
     if(!activeId)return;
     const rpc=activeType==="group"?"chat_mark_group_read":"chat_mark_read";
     const args=activeType==="group"?{p_group_id:activeId}:{p_conversation_id:activeId};
-    const {error}=await getSupabase().rpc(rpc,args); if(error)console.warn("Chat-Lesestatus:",error.message);
+    const {error}=await client().rpc(rpc,args); if(error)console.warn("Chat-Lesestatus:",error.message);
   }
   async function loadGroupMemberControls(){
     const button=$("messengerManageGroupButton"), panel=$("messengerGroupManage");
     if(!button||!panel||activeType!=="group"){button?.classList.add("hidden");panel?.classList.add("hidden");return;}
-    const {data,error}=await getSupabase().rpc("chat_get_group_members",{p_group_id:activeId});
+    const {data,error}=await client().rpc("chat_get_group_members",{p_group_id:activeId});
     if(error){$("messengerGroupManageStatus").textContent="Mitglieder konnten nicht geladen werden: "+error.message;button.classList.add("hidden");return;}
     const current=new Set((data||[]).map(x=>x.user_id));
     const canManage=Boolean(data?.[0]?.can_manage);
@@ -114,7 +122,7 @@
     const ids=[...$("messengerGroupManageMembers").querySelectorAll("input:checked")].map(x=>x.value);
     const button=$("messengerSaveGroupMembers");button.disabled=true;
     try{
-      const {error}=await getSupabase().rpc("chat_set_group_members",{p_group_id:activeId,p_member_ids:ids});
+      const {error}=await client().rpc("chat_set_group_members",{p_group_id:activeId,p_member_ids:ids});
       if(error)throw error;
       $("messengerGroupManageStatus").textContent="Gruppenmitglieder wurden gespeichert.";
       await loadGroupMemberControls();await loadConversations();
@@ -138,7 +146,7 @@
   async function startConversation(userId){
     closeCreateDialog();
     try{
-      const {data,error}=await getSupabase().rpc("chat_start_direct_conversation",{p_other_user_id:userId}); if(error)throw error;
+      const {data,error}=await client().rpc("chat_start_direct_conversation",{p_other_user_id:userId}); if(error)throw error;
       await loadConversations();
       const meta=conversations.find(c=>c.conversation_id===data)||directory.find(p=>p.user_id===userId);
       await openConversation(data,meta?.other_user_name?meta:{conversation_id:data,other_user_name:meta?.display_name||"Unterhaltung",other_user_role:meta?.role||""},"direct");
@@ -150,7 +158,7 @@
     const memberIds=[...$("messengerGroupMembers").querySelectorAll("input:checked")].map(x=>x.value);
     const button=$("messengerCreateGroupButton"); button.disabled=true;
     try{
-      const {data,error}=await getSupabase().rpc("chat_create_group",{p_title:title,p_member_ids:memberIds}); if(error)throw error;
+      const {data,error}=await client().rpc("chat_create_group",{p_title:title,p_member_ids:memberIds}); if(error)throw error;
       $("messengerGroupTitle").value=""; $("messengerGroupMembers").querySelectorAll("input").forEach(x=>x.checked=false);closeCreateDialog();
       $("messengerGroupCreateStatus").textContent="Gruppe wurde erstellt.";
       await loadConversations(); const group=groups.find(g=>g.group_id===data)||{group_id:data,title};
@@ -164,7 +172,7 @@
     button.disabled=true; $("messengerStatus").textContent="Wird gesendet …";
     try{
       const row=activeType==="group"?{group_id:activeId,sender_id:getUser()?.id,body}:{conversation_id:activeId,sender_id:getUser()?.id,body};
-      const {error}=await getSupabase().from(activeType==="group"?"chat_group_messages":"chat_messages").insert(row);
+      const {error}=await client().from(activeType==="group"?"chat_group_messages":"chat_messages").insert(row);
       if(error)throw error;
       input.value=""; $("messengerStatus").textContent=""; await loadMessages(); await loadConversations();
     }catch(error){$("messengerStatus").textContent="Nachricht konnte nicht gesendet werden: "+error.message;}
