@@ -948,6 +948,13 @@ if (lastPage === "pushAdmin" && !canSendPush()) {
       render();
 
       const dataStatus = window.JUVIS_DATA_DIAGNOSTICS;
+      if (dataStatus) {
+        dataStatus.rendered = {
+          members: document.getElementById("memberList")?.querySelectorAll("[data-open-member]").length || 0,
+          awards: document.getElementById("awardList")?.querySelectorAll(".entry").length || 0,
+          dashboardStats: document.getElementById("dashboardStats")?.querySelectorAll(".dashboard-stat").length || 0
+        };
+      }
       if (dataStatus && (
         dataStatus.counts.members !== dataStatus.rendered.members ||
         (dataStatus.counts.awards > 0 && dataStatus.rendered.awards === 0)
