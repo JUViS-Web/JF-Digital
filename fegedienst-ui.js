@@ -1,226 +1,220 @@
 (() => {
-  function setup(options = {}) {
-    const nobody = document.getElementById("fegedienstNobody");
-    const form = document.getElementById("fegedienstForm");
-    const memberList = document.getElementById("fegedienstMemberList");
+  const $ = id => document.getElementById(id);
+  let currentData = null;
+  let escape = value => String(value ?? "");
+  let canManageCurrent = false;
 
-    if (!nobody || !form || !memberList) return;
+  function activeMembers(data) {
+    return (data.members || []).filter(member => !member.leave_date)
+      .slice().sort((a,b) => `${a.last_name} ${a.first_name}`.localeCompare(`${b.last_name} ${b.first_name}`,"de"));
+  }
 
-    const allowed = Boolean(options.canManage);
+  function recordForEvent(eventId) {
+    return (currentData?.fegedienstRecords || []).find(record => String(record.event_id) === String(eventId));
+  }
 
-    function updateMemberCheckboxes() {
-      memberList
-        .querySelectorAll('input[name="fegedienst_member"]')
-        .forEach(checkbox => {
-          checkbox.disabled = !allowed || nobody.checked;
-          if (nobody.checked) checkbox.checked = false;
-        });
-    }
+  function updateMemberCheckboxes() {
+    const nobody = $("fegedienstNobody");
+    const list = $("fegedienstMemberList");
+    if (!nobody || !list) return;
+    list.querySelectorAll('input[name="fegedienst_member"]').forEach(input => {
+      input.disabled = !canManageCurrent || nobody.checked;
+      if (nobody.checked) input.checked = false;
+    });
+  }
 
+  function applyRecordToForm() {
+    const eventId = $("fegedienstEvent")?.value;
+    const record = eventId ? recordForEvent(eventId) : null;
+    const form = $("fegedienstForm");
+    if (!form) return;
+    form.querySelectorAll('input[name="fegedienst_member"]').forEach(input => {
+      input.checked = Boolean(record && (currentData.fegedienstMembers || []).some(row =>
+        String(row.record_id) === String(record.id) && String(row.member_id) === String(input.value)
+      ));
+    });
+    $("fegedienstNobody").checked = Boolean(record?.nobody_swept);
+    $("fegedienstNotes").value = record?.notes || "";
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit) submit.textContent = record ? "Änderungen speichern" : "Fegedienst speichern";
+    updateMemberCheckboxes();
+    document.querySelectorAll("[data-fegedienst-suggestion]").forEach(button => {
+      button.setAttribute("aria-pressed", "false");
+      button.classList.remove("is-selected");
+    });
+  }
+
+  function setup() {
+    const form = $("fegedienstForm");
+    const nobody = $("fegedienstNobody");
+    const memberList = $("fegedienstMemberList");
+    const eventSelect = $("fegedienstEvent");
+    if (!form || !nobody || !memberList || !eventSelect) return;
+    form.querySelectorAll("input,select,textarea,button").forEach(control => {
+      control.disabled = !canManageCurrent;
+    });
     nobody.onchange = updateMemberCheckboxes;
-
-    memberList.addEventListener("change", event => {
-      if (
-        event.target.matches('input[name="fegedienst_member"]') &&
-        event.target.checked
-      ) {
+    memberList.onchange = event => {
+      if (event.target.matches('input[name="fegedienst_member"]') && event.target.checked) {
         nobody.checked = false;
         updateMemberCheckboxes();
       }
-    });
-
-    form.querySelectorAll("input, select, textarea, button").forEach(control => {
-      control.disabled = !allowed;
-    });
-
-    updateMemberCheckboxes();
+    };
+    eventSelect.onchange = applyRecordToForm;
+    applyRecordToForm();
   }
 
   function render(data, escapeHtml, canManage) {
-    const eventSelect = document.getElementById("fegedienstEvent");
-    const memberList = document.getElementById("fegedienstMemberList");
-    const history = document.getElementById("fegedienstHistory");
-    const stats = document.getElementById("fegedienstStats");
-
+    currentData = data || {};
+    escape = escapeHtml || (value => String(value ?? ""));
+    canManageCurrent = Boolean(canManage);
+    const eventSelect = $("fegedienstEvent");
+    const memberList = $("fegedienstMemberList");
+    const history = $("fegedienstHistory");
+    const stats = $("fegedienstStats");
     if (!eventSelect || !memberList || !history || !stats) return;
 
     const previousEventId = eventSelect.value;
-    const events = data.events || [];
-    const members = data.members || [];
-    const records = data.fegedienstRecords || [];
-    const recordMembers = data.fegedienstMembers || [];
-    const attendance = data.attendance || [];
+    const events = currentData.events || [];
+    const members = currentData.members || [];
+    const records = currentData.fegedienstRecords || [];
+    const recordMembers = currentData.fegedienstMembers || [];
+    const attendance = currentData.attendance || [];
+    const sortedEvents = events.slice().sort((a,b) => new Date(b.starts_at) - new Date(a.starts_at));
 
-    eventSelect.innerHTML =
-      '<option value="">Bitte Dienst auswählen</option>' +
-      events.slice().sort((a, b) => new Date(b.starts_at) - new Date(a.starts_at))
-        .map(event => {
-          const date = event.starts_at
-            ? new Date(event.starts_at).toLocaleDateString("de-DE")
-            : "Ohne Datum";
-          return `<option value="${escapeHtml(event.id)}">${escapeHtml(date)} – ${escapeHtml(event.title)}</option>`;
-        }).join("");
+    eventSelect.innerHTML = '<option value="">Bitte Dienst auswählen</option>' + sortedEvents.map(event => {
+      const date = event.starts_at ? new Date(event.starts_at).toLocaleDateString("de-DE") : "Ohne Datum";
+      return `<option value="${escape(event.id)}">${escape(date)} – ${escape(event.title)}</option>`;
+    }).join("");
+    if (sortedEvents.some(event => String(event.id) === String(previousEventId))) eventSelect.value = previousEventId;
 
-    if (events.some(event => event.id === previousEventId)) {
-      eventSelect.value = previousEventId;
-      setup({ canManage });
-    }
+    const active = activeMembers(currentData);
+    memberList.innerHTML = active.map(member => `
+      <label class="fegedienst-member">
+        <input type="checkbox" name="fegedienst_member" value="${escape(member.id)}">
+        <span>${escape(member.first_name)} ${escape(member.last_name)}</span>
+      </label>
+    `).join("") || '<p class="muted">Keine aktiven Mitglieder vorhanden.</p>';
 
-    memberList.innerHTML = members.filter(member => !member.leave_date)
-      .slice().sort((a, b) =>
-        `${a.last_name} ${a.first_name}`.localeCompare(`${b.last_name} ${b.first_name}`, "de")
-      ).map(member => `
-        <label class="fegedienst-member">
-          <input type="checkbox" name="fegedienst_member" value="${escapeHtml(member.id)}">
-          ${escapeHtml(member.first_name)} ${escapeHtml(member.last_name)}
-        </label>
-      `).join("") || '<p class="muted">Keine Mitglieder vorhanden.</p>';
-
-    history.innerHTML = records.slice().sort((a, b) => {
-      const eventA = events.find(e => e.id === a.event_id);
-      const eventB = events.find(e => e.id === b.event_id);
-      return new Date(eventB?.starts_at || 0) - new Date(eventA?.starts_at || 0);
-    }).map(record => {
-      const event = events.find(e => e.id === record.event_id);
-      const assigned = recordMembers.filter(item => item.record_id === record.id)
-        .map(item => members.find(member => member.id === item.member_id)).filter(Boolean);
-      const names = record.nobody_swept
-        ? "Niemand hat gefegt"
-        : assigned.map(member => `${escapeHtml(member.first_name)} ${escapeHtml(member.last_name)}`).join(", ") || "Keine Mitglieder eingetragen";
-
+    const eventForRecord = id => events.find(event => String(event.id) === String(id));
+    history.innerHTML = records.slice().sort((a,b) => new Date(eventForRecord(b.event_id)?.starts_at || 0) - new Date(eventForRecord(a.event_id)?.starts_at || 0)).map(record => {
+      const event = eventForRecord(record.event_id);
+      const assigned = recordMembers.filter(row => String(row.record_id) === String(record.id))
+        .map(row => members.find(member => String(member.id) === String(row.member_id))).filter(Boolean);
+      const names = record.nobody_swept ? "Niemand hat gefegt" :
+        assigned.map(member => `${escape(member.first_name)} ${escape(member.last_name)}`).join(", ") || "Keine Mitglieder eingetragen";
       return `
-        <div class="entry">
-          <div class="icon">✓</div>
-          <div class="grow">
-            <b>${escapeHtml(event?.title || "Unbekannter Dienst")}</b>
-            <small>
-              ${event?.starts_at ? escapeHtml(new Date(event.starts_at).toLocaleDateString("de-DE")) : "Ohne Datum"}
-              <br>${names}
-              ${record.notes ? `<br>${escapeHtml(record.notes)}` : ""}
-            </small>
+        <article class="fegedienst-history-item">
+          <div class="fegedienst-history-icon">✓</div>
+          <div class="fegedienst-history-copy">
+            <strong>${escape(event?.title || "Unbekannter Dienst")}</strong>
+            <span>${event?.starts_at ? escape(new Date(event.starts_at).toLocaleDateString("de-DE")) : "Ohne Datum"}</span>
+            <p>${names}</p>
+            ${record.notes ? `<small>${escape(record.notes)}</small>` : ""}
           </div>
-        </div>
-      `;
+          <span class="fegedienst-history-status">Erfasst</span>
+        </article>`;
     }).join("") || '<p class="muted">Noch keine Fegedienste erfasst.</p>';
 
-    const counts = members.filter(member => !member.leave_date).map(member => {
-      const memberRecords = recordMembers.filter(item => {
-        const record = records.find(r => r.id === item.record_id);
-        return item.member_id === member.id && record && !record.nobody_swept;
-      });
-      const dates = memberRecords.map(item => {
-        const record = records.find(r => r.id === item.record_id);
-        const event = events.find(e => e.id === record?.event_id);
+    const counts = active.map(member => {
+      const memberRows = recordMembers.filter(row => String(row.member_id) === String(member.id) &&
+        records.some(record => String(record.id) === String(row.record_id) && !record.nobody_swept));
+      const dates = memberRows.map(row => {
+        const record = records.find(item => String(item.id) === String(row.record_id));
+        const event = eventForRecord(record?.event_id);
         return event?.starts_at ? new Date(event.starts_at) : null;
-      }).filter(Boolean).sort((a, b) => b - a);
-
-      return {
-        id: member.id,
-        name: `${member.first_name} ${member.last_name}`,
-        count: memberRecords.length,
-        lastDate: dates[0] || null
-      };
-    }).sort((a, b) =>
-      a.count - b.count ||
-      (a.lastDate?.getTime() || 0) - (b.lastDate?.getTime() || 0) ||
-      a.name.localeCompare(b.name, "de")
-    );
+      }).filter(Boolean).sort((a,b) => b-a);
+      return {id:member.id,name:`${member.first_name} ${member.last_name}`,count:memberRows.length,lastDate:dates[0] || null};
+    }).sort((a,b) => a.count-b.count || (a.lastDate?.getTime() || 0)-(b.lastDate?.getTime() || 0) || a.name.localeCompare(b.name,"de"));
 
     const selectedEventId = eventSelect.value;
-    const eligibleMemberIds = new Set(
-      members.filter(member => !member.leave_date).filter(member => {
-        const attendanceRecord = attendance.find(entry =>
-          String(entry.event_id) === String(selectedEventId) &&
-          String(entry.member_id) === String(member.id)
-        );
-        const status = attendanceRecord?.status || "present";
-        return status === "present" || status === "late";
-      }).map(member => member.id)
-    );
+    const eligible = counts.filter(item => {
+      const attendanceRecord = attendance.find(row => String(row.event_id) === String(selectedEventId) && String(row.member_id) === String(item.id));
+      const status = attendanceRecord?.status || "present";
+      return status === "present" || status === "late";
+    });
+    const suggestions = [0,1,2].map(index => eligible.slice(index*3,index*3+3)).filter(group => group.length);
+    const suggestionsHtml = suggestions.length ? suggestions.map((group,index) => `
+      <button type="button" class="fegedienst-suggestion" data-fegedienst-suggestion="${index}" aria-pressed="false" ${canManageCurrent ? "" : "disabled"}>
+        <span class="fegedienst-suggestion-top"><b>Vorschlag ${index+1}</b><span>${group.length} Mitglieder <span aria-hidden="true">↗</span></span></span>
+        <span class="fegedienst-suggestion-members">${group.map(item => `
+          <span class="fegedienst-suggestion-person"><span class="fegedienst-avatar">${escape(item.name.split(/\s+/).map(part => part[0] || "").slice(0,2).join("").toUpperCase())}</span><span><b>${escape(item.name)}</b><small>${item.count} bisherige Fegedienste</small></span></span>
+        `).join("")}</span>
+        <span class="fegedienst-suggestion-hint">Antippen, um diese drei auszuwählen</span>
+      </button>`).join("") : '<p class="muted">Für diesen Dienst stehen keine anwesenden Mitglieder zur Auswahl.</p>';
 
-    const recommended = counts.filter(item => eligibleMemberIds.has(item.id)).slice(0, 3);
-    const recommendationHtml = recommended.length ? `
-      <div class="fegedienst-recommendations">
-        <p class="muted">
-          Diese Mitglieder haben nach der bisherigen Statistik Vorrang.
-          Die endgültige Auswahl triffst du selbst.
-        </p>
-        ${recommended.map((item, index) => `
-          <div class="fegedienst-recommendation">
-            <span class="fegedienst-rank">${index + 1}</span>
-            <div class="grow">
-              <b>${escapeHtml(item.name)}</b>
-              <small>
-                ${item.count} ${item.count === 1 ? "Fegedienst" : "Fegedienste"}
-                · Zuletzt:
-                ${item.lastDate ? escapeHtml(item.lastDate.toLocaleDateString("de-DE")) : "Noch nie"}
-              </small>
-            </div>
-          </div>
-        `).join("")}
-      </div>
-    ` : '<p class="muted">Keine Mitglieder vorhanden.</p>';
-
+    const totalSweeps = counts.reduce((sum,item) => sum + item.count,0);
+    const neverSwept = counts.filter(item => item.count === 0).length;
     stats.innerHTML = `
-      <h3>Nächste Empfehlung</h3>
-      ${recommendationHtml}
-      <h3>Gesamtübersicht</h3>
-      ${counts.map(item => `
-        <div class="entry">
-          <div class="icon">#</div>
-          <div class="grow">
-            <b>${escapeHtml(item.name)}</b>
-            <small>
-              ${item.count} ${item.count === 1 ? "Fegedienst" : "Fegedienste"}
-              <br>Zuletzt: ${item.lastDate ? escapeHtml(item.lastDate.toLocaleDateString("de-DE")) : "Noch nie"}
-            </small>
-          </div>
-        </div>
-      `).join("") || '<p class="muted">Keine Mitglieder vorhanden.</p>'}
-    `;
+      <div class="fegedienst-stats-summary">
+        <div><span>Aktive Mitglieder</span><strong>${counts.length}</strong></div>
+        <div><span>Erfasste Fegedienste</span><strong>${records.length}</strong></div>
+        <div><span>Gesamte Einsätze</span><strong>${totalSweeps}</strong></div>
+        <div><span>Noch nie eingeteilt</span><strong>${neverSwept}</strong></div>
+      </div>
+      <section class="fegedienst-stat-section">
+        <div class="fegedienst-section-heading"><div><h3>Auswahlvorschläge</h3><p>Die Vorschläge berücksichtigen die bisherige Verteilung und die Anwesenheit.</p></div></div>
+        <div class="fegedienst-suggestion-grid">${suggestionsHtml}</div>
+      </section>
+      <section class="fegedienst-stat-section">
+        <div class="fegedienst-section-heading"><div><h3>Gesamtübersicht</h3><p>Sortiert nach bisheriger Anzahl der Fegedienste – wer seltener dran war, steht weiter oben.</p></div><span class="fegedienst-count-label">${counts.length} Mitglieder</span></div>
+        <div class="fegedienst-overview-list">${counts.map((item,index) => `
+          <div class="fegedienst-overview-row">
+            <span class="fegedienst-overview-rank">${index+1}</span>
+            <span class="fegedienst-avatar">${escape(item.name.split(/\s+/).map(part => part[0] || "").slice(0,2).join("").toUpperCase())}</span>
+            <span class="fegedienst-overview-name"><b>${escape(item.name)}</b><small>${item.lastDate ? "Zuletzt " + escape(item.lastDate.toLocaleDateString("de-DE")) : "Noch kein Fegedienst"}</small></span>
+            <strong class="fegedienst-overview-count">${item.count}<small>${item.count === 1 ? "Einsatz" : "Einsätze"}</small></strong>
+          </div>`).join("") || '<p class="muted">Keine aktiven Mitglieder vorhanden.</p>'}</div>
+      </section>`;
+
+    stats.querySelectorAll("[data-fegedienst-suggestion]").forEach(button => {
+      button.addEventListener("click", () => {
+        if (!canManageCurrent) return;
+        const group = suggestions[Number(button.dataset.fegedienstSuggestion)] || [];
+        memberList.querySelectorAll('input[name="fegedienst_member"]').forEach(input => {
+          input.checked = group.some(item => String(item.id) === String(input.value));
+        });
+        $("fegedienstNobody").checked = false;
+        updateMemberCheckboxes();
+        stats.querySelectorAll("[data-fegedienst-suggestion]").forEach(item => {
+          const selected = item === button;
+          item.classList.toggle("is-selected", selected);
+          item.setAttribute("aria-pressed", String(selected));
+        });
+        $("fegedienstForm")?.scrollIntoView({behavior:"smooth",block:"nearest"});
+      });
+    });
+
+    setup();
   }
 
   function bindFormSubmit(options = {}) {
-    const form = document.getElementById("fegedienstForm");
+    const form = $("fegedienstForm");
     if (!form) return;
-
     form.onsubmit = async event => {
       event.preventDefault();
-
       if (!options.canManage?.()) {
         options.showMessage?.("Keine Berechtigung für den Fegedienst.");
         return;
       }
-
       const eventId = form.event_id.value;
-      const nobodySwept = document.getElementById("fegedienstNobody").checked;
-      const notes = document.getElementById("fegedienstNotes").value.trim();
-      const selectedMembers = [
-        ...form.querySelectorAll('input[name="fegedienst_member"]:checked')
-      ].map(input => input.value);
-
-      if (!eventId) {
-        options.showMessage?.("Bitte wähle einen Dienst aus.");
-        return;
-      }
-
-      if (nobodySwept && selectedMembers.length > 0) {
-        options.showMessage?.("Wähle entweder Mitglieder oder „Niemand hat gefegt“.");
-        return;
-      }
-
-      if (!nobodySwept && selectedMembers.length === 0) {
-        options.showMessage?.("Wähle mindestens ein Mitglied oder „Niemand hat gefegt“.");
-        return;
-      }
-
+      const nobodySwept = $("fegedienstNobody").checked;
+      const notes = $("fegedienstNotes").value.trim();
+      const selectedMembers = [...form.querySelectorAll('input[name="fegedienst_member"]:checked')].map(input => input.value);
+      if (!eventId) return options.showMessage?.("Bitte wähle einen Dienst aus.");
+      if (nobodySwept && selectedMembers.length) return options.showMessage?.("Wähle entweder Mitglieder oder „Niemand hat gefegt“.");
+      if (!nobodySwept && !selectedMembers.length) return options.showMessage?.("Wähle mindestens ein Mitglied oder „Niemand hat gefegt“.");
+      const button = form.querySelector('button[type="submit"]');
+      const oldText = button?.textContent;
+      if (button) { button.disabled = true; button.textContent = "Wird gespeichert …"; }
       try {
-        await options.saveRecord({ eventId, nobodySwept, notes, selectedMembers });
-        options.showMessage?.("Fegedienst wurde gespeichert.");
-        form.reset();
+        await options.saveRecord({eventId,nobodySwept,notes,selectedMembers});
+        options.showMessage?.("Fegedienst wurde gespeichert bzw. aktualisiert.");
         await options.reload?.();
       } catch (error) {
         options.showMessage?.("Fegedienst konnte nicht gespeichert werden: " + error.message);
+      } finally {
+        if (button) { button.disabled = !canManageCurrent; button.textContent = oldText || "Fegedienst speichern"; }
       }
     };
   }
