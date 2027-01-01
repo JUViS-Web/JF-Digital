@@ -27,8 +27,20 @@ async function personalDashboard(){
 async function staffDashboard(){
  const r=role(),c=cache(),members=(c.members||[]).filter(m=>!m.leave_date).length;
  if(r==="admin"){
-  let tickets="Öffnen";try{const {data,error}=await db().functions.invoke("support-admin",{body:{action:"list",status:null}});if(!error&&Array.isArray(data?.tickets))tickets=data.tickets.filter(t=>!["geschlossen","geloest"].includes(t.status)).length;}catch(e){console.warn("Ticketanzahl:",e);}
-  stats([tile("Mitgliederdienste",members,"members","Aktive Mitglieder"),tile("Bekleidung",(c.clothing||[]).length,"clothing","Einträge"),tile("Tickets",tickets,"supportAdmin","Support öffnen")]);return;
+  // Dashboard-Kennzahlen sofort anzeigen. Der externe Support-Aufruf darf
+  // weder die übrigen Kennzahlen noch den Dashboard-Aufbau blockieren.
+  stats([tile("Mitgliederdienste",members,"members","Aktive Mitglieder"),tile("Bekleidung",(c.clothing||[]).length,"clothing","Einträge"),tile("Tickets","Laden …","supportAdmin","Support öffnen")]);
+  Promise.resolve().then(async()=>{
+   try{
+    const client=db();
+    if(!client?.functions?.invoke) throw new Error("Supabase-Funktionen sind nicht verfügbar.");
+    const {data,error}=await client.functions.invoke("support-admin",{body:{action:"list",status:null}});
+    if(error) throw error;
+    const count=Array.isArray(data?.tickets)?data.tickets.filter(t=>!["geschlossen","geloest"].includes(t.status)).length:"Öffnen";
+    stats([tile("Mitgliederdienste",members,"members","Aktive Mitglieder"),tile("Bekleidung",(c.clothing||[]).length,"clothing","Einträge"),tile("Tickets",count,"supportAdmin","Support öffnen")]);
+   }catch(e){console.warn("Dashboard-Ticketanzahl:",e);}
+  });
+  return;
  }
  if(["jf_wart","jf_stellvertreter"].includes(r)){
   const {data,error}=await db().from("attendance_correction_requests").select("id").eq("status","pending");
