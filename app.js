@@ -1333,6 +1333,7 @@ window.JUVIS_LOCKER_MANAGEMENT_UI.init({
 });
 
 window.JUVIS_DOCUMENTS_UI.init({
+  getSupabase: () => sb,
   getDocuments: () => cache.docs,
   escapeHtml: esc,
   makeRemoveButton: removeButton,
