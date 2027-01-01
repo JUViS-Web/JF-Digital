@@ -1,0 +1,247 @@
+/* JF DIGITAL – Liquid Glass Oberflächen und adaptive Apple-Navigation 2027 */
+
+/* Glass foundation: translucent layers with restrained refraction and colored light. */
+:root {
+  --jf-glass-bg: color-mix(in srgb, var(--panel) 66%, transparent);
+  --jf-glass-border: color-mix(in srgb, white 42%, var(--border));
+  --jf-glass-highlight: rgba(255,255,255,.48);
+  --jf-glass-shadow: 0 16px 42px rgba(20,28,40,.13), inset 0 1px 0 rgba(255,255,255,.42);
+  --jf-glass-blur: 26px;
+  --jf-motion-spring: cubic-bezier(.2,.8,.2,1);
+}
+[data-theme="dark"] {
+  --jf-glass-bg: color-mix(in srgb, #20242b 68%, transparent);
+  --jf-glass-border: rgba(255,255,255,.14);
+  --jf-glass-highlight: rgba(255,255,255,.12);
+  --jf-glass-shadow: 0 18px 48px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.10);
+}
+
+#appView > .layout > .nav,
+#appView > .layout > .nav button,
+#appView .nav-toggle,
+#mobileTabbar,
+#appView .panel,
+#appView .jf-dialog,
+#appView dialog {
+  -webkit-backdrop-filter: blur(var(--jf-glass-blur)) saturate(175%);
+  backdrop-filter: blur(var(--jf-glass-blur)) saturate(175%);
+}
+
+#appView > .layout > .nav {
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--red) 13%, transparent), transparent 58%),
+    radial-gradient(100% 100% at 100% 100%, color-mix(in srgb, var(--brand-orange, #F07838) 15%, transparent), transparent 62%),
+    var(--jf-glass-bg);
+  border-color: var(--jf-glass-border);
+  box-shadow: var(--jf-glass-shadow);
+}
+#appView > .layout > .nav button.active {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--red) 18%, transparent), color-mix(in srgb, var(--brand-orange, #F07838) 20%, transparent));
+  border: 1px solid color-mix(in srgb, var(--red) 23%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 14px rgba(40,30,20,.06);
+}
+#appView > .layout > .nav button:hover,
+#appView > .layout > .nav .support-nav-link:hover {
+  background: color-mix(in srgb, var(--surface) 68%, transparent);
+}
+#appView > .layout > .nav button:active,
+#mobileTabbar .mobile-tab:active,
+#appView .nav-toggle:active {
+  transform: scale(.96);
+}
+#appView .nav-toggle {
+  background: var(--jf-glass-bg);
+  border-color: var(--jf-glass-border);
+  box-shadow: var(--jf-glass-shadow);
+}
+
+/* Apple-like switches. Keep multi-select role checkboxes as checkboxes. */
+#appView input[type="checkbox"] {
+  accent-color: var(--red);
+}
+#appView .settings-option,
+#appView .checkbox-row,
+#appView .checkbox-label,
+#appView label:has(> input[type="checkbox"][id="pushPreferencesEnabled"]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+#appView .settings-option input[type="checkbox"],
+#appView .checkbox-row input[type="checkbox"],
+#appView .checkbox-label input[type="checkbox"],
+#appView #pushPreferencesEnabled {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: 0 0 50px;
+  width: 50px;
+  min-width: 50px;
+  height: 30px;
+  margin: 0 2px 0 auto;
+  padding: 0;
+  border: 1px solid rgba(90,100,115,.28);
+  border-radius: 999px;
+  background: color-mix(in srgb, #858b95 35%, var(--panel));
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.14);
+  cursor: pointer;
+  transition: background .28s var(--jf-motion-spring), border-color .28s ease, box-shadow .28s ease;
+}
+#appView .settings-option input[type="checkbox"]::after,
+#appView .checkbox-row input[type="checkbox"]::after,
+#appView .checkbox-label input[type="checkbox"]::after,
+#appView #pushPreferencesEnabled::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(180deg,#fff,#e9edf2);
+  box-shadow: 0 2px 5px rgba(0,0,0,.24), inset 0 1px 0 #fff;
+  transition: transform .28s var(--jf-motion-spring);
+}
+#appView .settings-option input[type="checkbox"]:checked,
+#appView .checkbox-row input[type="checkbox"]:checked,
+#appView .checkbox-label input[type="checkbox"]:checked,
+#appView #pushPreferencesEnabled:checked {
+  background: #34c759;
+  border-color: #34c759;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.12), 0 0 0 3px rgba(52,199,89,.10);
+}
+#appView .settings-option input[type="checkbox"]:checked::after,
+#appView .checkbox-row input[type="checkbox"]:checked::after,
+#appView .checkbox-label input[type="checkbox"]:checked::after,
+#appView #pushPreferencesEnabled:checked::after {
+  transform: translateX(20px);
+}
+#appView .settings-option input[type="checkbox"]:focus-visible,
+#appView .checkbox-row input[type="checkbox"]:focus-visible,
+#appView .checkbox-label input[type="checkbox"]:focus-visible,
+#appView #pushPreferencesEnabled:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--red) 55%, transparent);
+  outline-offset: 3px;
+}
+#appView .settings-option { min-height: 48px; padding: 8px 2px; }
+#appView .settings-option span { min-width: 0; }
+
+/* iPhone: floating bottom tab bar, safe-area aware. */
+#mobileTabbar { display: none; }
+@media (max-width: 720px) {
+  #appView { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+  #mobileTabbar {
+    position: fixed;
+    z-index: 100;
+    left: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 4px;
+    width: min(460px, calc(100vw - 24px));
+    min-height: 68px;
+    padding: 7px;
+    border: 1px solid var(--jf-glass-border);
+    border-radius: 25px;
+    background:
+      radial-gradient(130% 160% at 5% 0%, color-mix(in srgb, var(--red) 16%, transparent), transparent 62%),
+      radial-gradient(120% 140% at 100% 100%, color-mix(in srgb, var(--brand-orange, #F07838) 18%, transparent), transparent 60%),
+      var(--jf-glass-bg);
+    box-shadow: 0 14px 40px rgba(15,22,32,.22), inset 0 1px 0 var(--jf-glass-highlight);
+    -webkit-backdrop-filter: blur(30px) saturate(190%);
+    backdrop-filter: blur(30px) saturate(190%);
+    animation: jf-glass-enter .48s var(--jf-motion-spring) both;
+  }
+  #mobileTabbar .mobile-tab {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 52px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px 3px;
+    border: 0;
+    border-radius: 17px;
+    background: transparent;
+    color: var(--muted);
+    transition: color .22s ease, background .25s ease, transform .25s var(--jf-motion-spring);
+  }
+  #mobileTabbar .mobile-tab.active {
+    color: var(--red);
+    background: color-mix(in srgb, var(--red) 12%, transparent);
+  }
+  #mobileTabbar .mobile-tab-icon { width: 23px; height: 23px; }
+  #mobileTabbar .mobile-tab-label { font-size: 10px; line-height: 1.15; font-weight: 650; }
+  #appView > .layout.nav-open > .nav {
+    position: fixed;
+    z-index: 99;
+    left: 12px;
+    right: 12px;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    top: auto;
+    width: auto;
+    max-height: min(62vh, 560px);
+    overflow: auto;
+    padding: 12px;
+    border: 1px solid var(--jf-glass-border);
+    border-radius: 24px;
+    background: var(--jf-glass-bg);
+    box-shadow: var(--jf-glass-shadow);
+    animation: jf-glass-enter .32s var(--jf-motion-spring) both;
+  }
+}
+
+/* iPad: top floating island, expanded state stays fluid. */
+@media (min-width: 721px) and (max-width: 1100px) {
+  #appView > .layout > .nav {
+    background:
+      radial-gradient(130% 160% at 0% 0%, color-mix(in srgb, var(--red) 15%, transparent), transparent 58%),
+      radial-gradient(120% 160% at 100% 100%, color-mix(in srgb, var(--brand-orange, #F07838) 16%, transparent), transparent 60%),
+      var(--jf-glass-bg);
+    border-color: var(--jf-glass-border);
+    box-shadow: var(--jf-glass-shadow);
+  }
+}
+
+/* Desktop sidebar: glass with a subtle colored edge and smooth expansion. */
+@media (min-width: 1101px) {
+  #appView > .layout > .nav { min-height: 0; }
+  #appView > .layout.nav-expanded > .nav {
+    animation: jf-sidebar-open .34s var(--jf-motion-spring) both;
+  }
+}
+#appView .panel {
+  background-color: color-mix(in srgb, var(--panel) 88%, transparent);
+  border-color: color-mix(in srgb, var(--border) 78%, transparent);
+}
+#appView .jf-dialog,
+#appView dialog {
+  background: var(--jf-glass-bg);
+  border: 1px solid var(--jf-glass-border);
+  box-shadow: var(--jf-glass-shadow);
+}
+#appView button, #appView a, #appView input, #appView select, #appView textarea {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+  transition-duration: .2s;
+  transition-timing-function: var(--jf-motion-spring);
+}
+#appView :focus-visible { scroll-margin-block: 12px; }
+@keyframes jf-glass-enter {
+  from { opacity: 0; translate: 0 12px; scale: .97; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes jf-sidebar-open {
+  from { opacity: .88; translate: -5px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #appView *, #mobileTabbar, #mobileTabbar * {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
