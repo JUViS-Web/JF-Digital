@@ -200,7 +200,7 @@ $("navToggle").addEventListener("click", () => {
     window.JUVIS_LAST_ASYNC_ERROR = detail;
     msg("Ein Hintergrundvorgang ist fehlgeschlagen: " +
       (reason?.message || String(reason)) +
-      (reason?.stack ? " · " + reason.stack.split("\\n").slice(1,3).join(" | ") : ""));
+      (reason?.stack ? " · " + reason.stack.split("\n").slice(1,3).join(" | ") : ""));
   });
 
   function msg(text, auth = false) {
