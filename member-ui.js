@@ -303,11 +303,11 @@
 
     // Die Datenbank liefert bei Mitgliedern und Erziehungsberechtigten bereits
     // ausschließlich das eigene Profil bzw. verknüpfte Kinderprofile zurück.
-    const visibleMembers = Array.isArray(members) ? members : [];
-    const formerQuery = String(formerSearch || "").toLowerCase();
+    const visibleMembers = Array.isArray(members) ? members.filter(Boolean) : [];
+    const formerQuery = String(formerSearch || "").trim().toLocaleLowerCase("de");
     const activeMembers = visibleMembers.filter(member => {
       const leaveDate = member?.leave_date;
-      return leaveDate === null || leaveDate === undefined || String(leaveDate).trim() === "";
+      return leaveDate == null || String(leaveDate).trim() === "";
     });
     window.JUVIS_MEMBER_RENDER_DIAGNOSTICS = {
       receivedType: Array.isArray(members) ? "array" : typeof members,
@@ -322,8 +322,13 @@
       }))
     };
 
-    document.getElementById("memberList").innerHTML = activeMembers
-      .filter(member => `${member.first_name || ""} ${member.last_name || ""}`.toLowerCase().includes(activeQuery))
+    const memberList = document.getElementById("memberList");
+    const formerMemberList = document.getElementById("formerMemberList");
+    const normalizedQuery = activeQuery.trim().toLocaleLowerCase("de");
+    const matchingActiveMembers = activeMembers.filter(member =>
+      `${member.first_name || ""} ${member.last_name || ""}`.toLocaleLowerCase("de").includes(normalizedQuery)
+    );
+    if (memberList) memberList.innerHTML = matchingActiveMembers
       .map(member => `
         <button type="button" class="member-card" data-open-member="${escapeHtml(member.id)}">
           <span class="member-card-icon">♙</span>
@@ -338,8 +343,8 @@
         </button>
       `).join("") || '<p class="muted">Keine Mitglieder gefunden.</p>';
 
-    document.getElementById("formerMemberList").innerHTML = (canViewFormerMembers() ? members : [])
-      .filter(member => !!member.leave_date)
+    if (formerMemberList) formerMemberList.innerHTML = (canViewFormerMembers() ? visibleMembers : [])
+      .filter(member => member.leave_date != null && String(member.leave_date).trim() !== "")
       .filter(member => `${member.first_name} ${member.last_name}`.toLowerCase().includes(formerQuery))
       .map(member => `
         <button type="button" class="member-card" data-open-member="${escapeHtml(member.id)}">
@@ -355,6 +360,14 @@
         </button>
       `).join("") || '<p class="muted">Keine ausgetretenen Mitglieder gefunden.</p>';
 
+    window.JUVIS_MEMBER_RENDER_DIAGNOSTICS = {
+      receivedType: Array.isArray(members) ? "array" : typeof members,
+      receivedCount: visibleMembers.length,
+      activeCount: activeMembers.length,
+      matchingActiveCount: matchingActiveMembers.length,
+      renderedCount: memberList?.querySelectorAll("[data-open-member]").length || 0,
+      formerCount: visibleMembers.length - activeMembers.length
+    };
     bindMemberCardButtons();
   }
 
