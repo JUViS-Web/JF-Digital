@@ -193,6 +193,12 @@ $("navToggle").addEventListener("click", () => {
     console.error("JUVIS-Fehler:", e.message, e.lineno);
   });
 
+  window.addEventListener("unhandledrejection", event => {
+    const reason = event.reason;
+    console.error("JUVIS – nicht behandelter asynchroner Fehler:", reason);
+    msg("Ein Hintergrundvorgang ist fehlgeschlagen: " + (reason?.message || String(reason)));
+  });
+
   function msg(text, auth = false) {
     const el = $(auth ? "authMessage" : "message");
     if (!el) return;
@@ -517,6 +523,29 @@ $("navToggle").addEventListener("click", () => {
     document.querySelectorAll(".page").forEach(section => {
       section.classList.toggle("hidden", section.id !== page);
     });
+
+    // Kernansichten beim Öffnen erneut aus dem zentralen Cache aufbauen.
+    // So bleiben sie auch dann aktuell, wenn der initiale Render vor dem
+    // vollständigen Seitenaufbau oder während eines Modulstarts erfolgte.
+    try {
+      if (page === "home") window.JUVIS_DASHBOARD_UI?.render();
+      if (page === "members") window.JUVIS_MEMBER_UI?.renderMemberLists(
+        cache.members || [],
+        $("memberSearch")?.value || "",
+        $("formerMemberSearch")?.value || ""
+      );
+      if (page === "awards") window.JUVIS_AWARDS_UI?.render(
+        cache.awards || [], cache.members || [], esc, removeButton
+      );
+      if (page === "events") renderCalendar();
+      if (page === "clothing") window.JUVIS_CLOTHING_UI?.renderList();
+      if (page === "docs") window.JUVIS_DOCUMENTS_UI?.render();
+      if (page === "serviceGroups") window.JUVIS_SERVICE_GROUPS_UI?.render();
+      if (page === "fegedienst") renderFegedienst();
+    } catch (error) {
+      console.error("JF DIGITAL – Ansicht konnte beim Öffnen nicht aktualisiert werden:", page, error);
+      msg("Ansicht konnte nicht aktualisiert werden: " + (error?.message || String(error)));
+    }
 
     document.querySelectorAll("#nav button[data-page]").forEach(button => {
       button.classList.toggle("active", button.dataset.page === page);
