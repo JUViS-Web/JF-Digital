@@ -268,7 +268,7 @@
       const video = document.createElement("video");
       video.id = "scannerVideo";
       video.setAttribute("playsinline", "");
-      video.setAttribute("aut playsinline", "");
+      video.setAttribute("playsinline", "");
       video.muted = true;
       video.autoplay = true;
       host.append(video);
