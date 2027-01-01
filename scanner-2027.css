@@ -1,0 +1,40 @@
+/* JF Digital – Barcode-Scanner: neue Arbeitsoberfläche */
+.scanner-page-panel{max-width:980px;margin-inline:auto}
+.scanner-page-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:24px}
+.scanner-page-heading h2{margin:0 0 6px}
+.scanner-ready-pill{flex:0 0 auto;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);font-size:12px;font-weight:650}
+.scanner-step-heading{display:flex;align-items:center;gap:12px;margin:24px 0 12px}
+.scanner-step-heading>span{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:11px;background:rgba(217,75,50,.13);color:var(--red2,#e36a4e);font-size:12px;font-weight:750}
+.scanner-step-heading strong,.scanner-step-heading small{display:block}
+.scanner-step-heading small{margin-top:3px;color:var(--muted);font-size:12px}
+.scanner-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.scanner-action-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:132px;padding:15px;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:17px;color:var(--text);transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.scanner-action-card:hover{transform:translateY(-2px);border-color:var(--red2,#e36a4e)}
+.scanner-action-card.is-selected{border-color:var(--red2,#e36a4e);background:rgba(217,75,50,.11);box-shadow:inset 0 0 0 1px rgba(217,75,50,.12)}
+.scanner-action-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:rgba(217,75,50,.14);font-size:20px}
+.scanner-action-card strong{font-size:14px}
+.scanner-action-card small{color:var(--muted);font-size:12px;line-height:1.4;font-weight:400}
+.scanner-options{padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel2)}
+.scanner-option-field{max-width:480px}
+.scanner-option-field small{display:block;margin-top:6px;color:var(--muted)}
+.scanner-hint{margin:0;color:var(--muted);font-size:13px}
+.scanner-camera-shell{overflow:hidden;border:1px solid var(--line);border-radius:18px;background:#101419}
+.scanner-camera-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;color:#fff;border-bottom:1px solid rgba(255,255,255,.12)}
+.scanner-camera-top span{font-size:12px;color:#b9c3cc}
+#qr-reader{display:grid;place-items:center;min-height:220px;max-height:440px;background:#080b0f}
+#qr-reader video{display:block;width:100%;max-height:440px;object-fit:contain}
+.scanner-camera-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:220px;padding:28px;text-align:center;color:#fff}
+.scanner-camera-placeholder>span{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.1);font-size:27px}
+.scanner-camera-placeholder small{max-width:360px;color:#aab4be}
+.scanner-camera-actions{display:flex;gap:9px;padding:13px;background:#151b22}
+.scanner-camera-actions button{flex:1}
+.scanner-manual-panel{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:16px}
+.scanner-manual-row{display:flex;gap:9px;margin-top:8px}
+.scanner-manual-row input{min-width:0;flex:1}
+.scanner-status{margin-top:15px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);line-height:1.55;overflow-wrap:anywhere}
+.scanner-status[data-error="true"]{border-color:rgba(220,65,65,.5);background:rgba(220,65,65,.08)}
+.scanner-confirm-button{margin-top:10px;width:100%;background:var(--red,#d94b32);color:white;border-color:transparent}
+.scanner-confirm-button[hidden]{display:none}
+@media(max-width:720px){.scanner-page-heading{flex-direction:column}.scanner-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.scanner-action-card{min-height:122px;padding:12px}.scanner-manual-row{flex-direction:column}.scanner-camera-actions{flex-direction:column}#qr-reader{min-height:190px}}
+@media(max-width:390px){.scanner-action-grid{grid-template-columns:1fr}.scanner-action-card{min-height:0}}
+@media(prefers-reduced-motion:reduce){.scanner-action-card{transition:none}}
