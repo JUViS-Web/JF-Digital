@@ -6,6 +6,29 @@
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const roleNames={admin:"Administrator",jf_wart:"Jugendfeuerwehrwart",jf_stellvertreter:"Stellvertreter Jugendfeuerwehrwart",betreuer:"Betreuer",jugendsprecher:"Jugendsprecher",stv_jugendsprecher:"Stellvertreter Jugendsprecher",member:"Mitglied",erziehungsberechtigte:"Erziehungsberechtigte",sonstige_funktion:"Sonstige Funktion",leader:"Betreuer"};
   const dateTime=value=>value?new Date(value).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+  function setCreateMode(mode){
+    const direct=mode!=="group";
+    $("messengerDirectCreatePanel")?.classList.toggle("hidden",!direct);
+    $("messengerGroupCreatePanel")?.classList.toggle("hidden",direct);
+    document.querySelectorAll("[data-messenger-create-mode]").forEach(button=>{
+      const active=button.dataset.messengerCreateMode===(direct?"direct":"group");
+      button.classList.toggle("active",active);
+      button.setAttribute("aria-selected",String(active));
+    });
+    $("messengerCreateTitle").textContent=direct?"Neuen Einzelchat starten":"Gruppenchat erstellen";
+    if(direct)setTimeout(()=>$("messengerDirectorySearch")?.focus(),80);
+    else setTimeout(()=>$("messengerGroupTitle")?.focus(),80);
+  }
+  function openCreateDialog(mode="direct"){
+    const overlay=$("messengerCreateOverlay");if(!overlay)return;
+    overlay.classList.remove("hidden");overlay.setAttribute("aria-hidden","false");
+    document.body.classList.add("messenger-dialog-open");setCreateMode(mode);
+  }
+  function closeCreateDialog(){
+    const overlay=$("messengerCreateOverlay");if(!overlay)return;
+    overlay.classList.add("hidden");overlay.setAttribute("aria-hidden","true");
+    document.body.classList.remove("messenger-dialog-open");
+  }
   function renderDirectory(){
     const host=$("messengerDirectory"); if(!host)return;
     const q=($("messengerDirectorySearch")?.value||"").trim().toLocaleLowerCase("de");
@@ -113,6 +136,7 @@
     if(type==="group")await loadGroupMemberControls();
   }
   async function startConversation(userId){
+    closeCreateDialog();
     try{
       const {data,error}=await getSupabase().rpc("chat_start_direct_conversation",{p_other_user_id:userId}); if(error)throw error;
       await loadConversations();
@@ -127,7 +151,7 @@
     const button=$("messengerCreateGroupButton"); button.disabled=true;
     try{
       const {data,error}=await getSupabase().rpc("chat_create_group",{p_title:title,p_member_ids:memberIds}); if(error)throw error;
-      $("messengerGroupTitle").value=""; $("messengerGroupMembers").querySelectorAll("input").forEach(x=>x.checked=false);
+      $("messengerGroupTitle").value=""; $("messengerGroupMembers").querySelectorAll("input").forEach(x=>x.checked=false);closeCreateDialog();
       $("messengerGroupCreateStatus").textContent="Gruppe wurde erstellt.";
       await loadConversations(); const group=groups.find(g=>g.group_id===data)||{group_id:data,title};
       await openConversation(data,group,"group");
@@ -161,6 +185,11 @@
   function init(options={}){
     getSupabase=options.getSupabase||getSupabase; getUser=options.getUser||getUser; getRole=options.getRole||getRole;
     $("messengerDirectorySearch")?.addEventListener("input",renderDirectory);
+    $("messengerNewChatButton")?.addEventListener("click",()=>openCreateDialog("direct"));
+    $("messengerCreateClose")?.addEventListener("click",closeCreateDialog);
+    $("messengerCreateOverlay")?.addEventListener("click",event=>{if(event.target.id==="messengerCreateOverlay")closeCreateDialog();});
+    document.querySelectorAll("[data-messenger-create-mode]").forEach(button=>button.addEventListener("click",()=>setCreateMode(button.dataset.messengerCreateMode)));
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("messengerCreateOverlay")?.classList.contains("hidden"))closeCreateDialog();});
     $("messengerDirectory")?.addEventListener("click",event=>{const b=event.target.closest("[data-chat-user]");if(b)startConversation(b.dataset.chatUser);});
     $("messengerConversationList")?.addEventListener("click",event=>{const b=event.target.closest("[data-chat-id]");if(b)openConversation(b.dataset.chatId,null,"direct");});
     $("messengerGroupList")?.addEventListener("click",event=>{const b=event.target.closest("[data-group-id]");if(b)openConversation(b.dataset.groupId,null,"group");});
