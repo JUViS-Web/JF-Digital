@@ -112,7 +112,10 @@
             <p>${names}</p>
             ${record.notes ? `<small>${escape(record.notes)}</small>` : ""}
           </div>
-          <span class="fegedienst-history-status">Erfasst</span>
+          <div class="fegedienst-history-actions">
+            <span class="fegedienst-history-status">Erfasst</span>
+            ${canManageCurrent ? `<button type="button" class="secondary tiny" data-fegedienst-edit="${escape(record.event_id)}">Bearbeiten</button>` : ""}
+          </div>
         </article>`;
     }).join("") || '<p class="muted">Noch keine Fegedienste erfasst.</p>';
 
@@ -166,6 +169,14 @@
             <strong class="fegedienst-overview-count">${item.count}<small>${item.count === 1 ? "Einsatz" : "Einsätze"}</small></strong>
           </div>`).join("") || '<p class="muted">Keine aktiven Mitglieder vorhanden.</p>'}</div>
       </section>`;
+
+    history.querySelectorAll("[data-fegedienst-edit]").forEach(button => {
+      button.addEventListener("click", () => {
+        eventSelect.value = button.dataset.fegedienstEdit;
+        applyRecordToForm();
+        $("fegedienstForm")?.scrollIntoView({behavior:"smooth",block:"center"});
+      });
+    });
 
     stats.querySelectorAll("[data-fegedienst-suggestion]").forEach(button => {
       button.addEventListener("click", () => {
