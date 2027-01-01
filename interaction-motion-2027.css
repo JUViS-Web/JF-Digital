@@ -92,6 +92,8 @@
 #appView #calendarView {
   min-width: 0;
   touch-action: pan-y;
+}
+#appView #calendarView > div {
   animation: jf-calendar-settle .3s cubic-bezier(.2,.8,.2,1) both;
 }
 @keyframes jf-calendar-settle {
@@ -144,7 +146,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #appView .page:not(.hidden),
-  #appView #calendarView,
+  #appView #calendarView > div,
   #mobileTabbar .mobile-tab.active { animation: none !important; }
   #appView .calendar-mode-indicator { transition: none !important; }
 }
