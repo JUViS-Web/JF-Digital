@@ -19,7 +19,8 @@
   function render(awards = [], members = [], escapeHtml = value => String(value ?? ""), makeRemoveButton = () => "") {
     const list = document.getElementById("awardList");
     if (!list) return;
-    list.innerHTML = (awards || []).map(award => {
+    const rows = Array.isArray(awards) ? awards.filter(Boolean) : [];
+    list.innerHTML = rows.map(award => {
       const member = members.find(item => String(item.id) === String(award.member_id));
       return `
         <div class="entry">
@@ -41,6 +42,11 @@
         </div>
       `;
     }).join("") || '<p class="muted">Noch keine Auszeichnungen eingetragen.</p>';
+    window.JUVIS_AWARDS_RENDER_DIAGNOSTICS = {
+      receivedType: Array.isArray(awards) ? "array" : typeof awards,
+      receivedCount: rows.length,
+      renderedCount: list.querySelectorAll(".entry").length
+    };
   }
 
   function bindForm() {
