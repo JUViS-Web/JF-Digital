@@ -1,0 +1,150 @@
+/* JF DIGITAL – iOS motion & refined glass surfaces, 2027 */
+
+/* Smooth page hand-off. Existing hidden state and page logic remain unchanged. */
+#appView .page:not(.hidden) {
+  animation: jf-page-arrive .34s cubic-bezier(.22,.8,.24,1) both;
+  transform-origin: 50% 12%;
+}
+@keyframes jf-page-arrive {
+  from { opacity: 0; transform: translate3d(0,9px,0) scale(.994); filter: blur(2px); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); filter: blur(0); }
+}
+
+/* Navigation active state: soft moving highlight and tactile feedback. */
+#appView > .layout > .nav button {
+  position: relative;
+  isolation: isolate;
+  transition: color .24s ease, background .3s cubic-bezier(.2,.8,.2,1),
+    box-shadow .3s ease, transform .24s cubic-bezier(.2,.8,.2,1);
+}
+#appView > .layout > .nav button.active {
+  background: linear-gradient(125deg,
+    color-mix(in srgb, var(--red) 13%, var(--panel)),
+    color-mix(in srgb, var(--brand-orange, #F07838) 11%, var(--panel)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 20%, transparent),
+    0 3px 12px color-mix(in srgb, var(--red) 9%, transparent);
+}
+#appView > .layout > .nav button:active,
+#mobileTabbar .mobile-tab:active { transform: scale(.96); }
+#mobileTabbar .mobile-tab.active {
+  animation: jf-tab-select .32s cubic-bezier(.2,.85,.25,1) both;
+}
+@keyframes jf-tab-select {
+  0% { transform: scale(.94); }
+  65% { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+
+/* Calendar's three-way segmented control. */
+#appView .calendar-modes {
+  --calendar-mode-index: 1;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  align-items: stretch;
+  gap: 4px;
+  width: min(100%, 390px);
+  padding: 5px;
+  margin: 12px 0 16px;
+  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--panel2) 76%, transparent);
+  box-shadow: inset 0 1px 3px rgba(20,25,35,.07);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
+}
+#appView .calendar-mode-indicator {
+  position: absolute;
+  z-index: 0;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc((100% - 10px - 8px) / 3);
+  border: 1px solid color-mix(in srgb, var(--red) 18%, var(--jf-glass-border, transparent));
+  border-radius: 12px;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.82), rgba(255,255,255,.35) 48%, rgba(255,255,255,.16)),
+    color-mix(in srgb, var(--panel) 90%, transparent);
+  box-shadow: 0 2px 8px rgba(20,25,35,.12), inset 0 1px 0 rgba(255,255,255,.85);
+  transform: translateX(calc(var(--calendar-mode-index) * (100% + 4px)));
+  transition: transform .42s cubic-bezier(.22,1,.36,1), background .25s ease, box-shadow .25s ease;
+  pointer-events: none;
+}
+#appView .calendar-modes [data-calendar-mode] {
+  position: relative;
+  z-index: 1;
+  min-height: 39px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent !important;
+  color: var(--muted);
+  box-shadow: none !important;
+  font-weight: 600;
+  transition: color .22s ease, transform .22s ease;
+}
+#appView .calendar-modes [data-calendar-mode].is-selected {
+  color: var(--text);
+}
+#appView .calendar-modes [data-calendar-mode]:active { transform: scale(.96); }
+
+/* Calendar content transition on mode/date changes. */
+#appView #calendarView {
+  min-width: 0;
+  touch-action: pan-y;
+  animation: jf-calendar-settle .3s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes jf-calendar-settle {
+  from { opacity: .68; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* More convincing glass: layered reflections, color bleed and depth. */
+#appView > .layout > .nav,
+#mobileTabbar,
+#appView .calendar-modes {
+  background-color: color-mix(in srgb, var(--panel) 68%, transparent);
+  -webkit-backdrop-filter: blur(32px) saturate(185%);
+  backdrop-filter: blur(32px) saturate(185%);
+}
+#appView > .layout > .nav {
+  box-shadow: 0 16px 42px rgba(15,22,32,.16),
+    inset 0 1px 0 rgba(255,255,255,.66),
+    inset 0 -1px 0 rgba(255,255,255,.12);
+}
+#appView > .layout > .nav::before,
+#mobileTabbar::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  background: linear-gradient(155deg, rgba(255,255,255,.42), transparent 34%, transparent 72%, rgba(255,255,255,.12));
+  pointer-events: none;
+}
+#appView > .layout > .nav { isolation: isolate; }
+#appView > .layout > .nav::before { z-index: -1; }
+#mobileTabbar { isolation: isolate; overflow: hidden; }
+#mobileTabbar::before { z-index: 0; }
+#mobileTabbar .mobile-tab { position: relative; z-index: 1; }
+#appView .panel {
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
+}
+@media (prefers-color-scheme: dark) {
+  #appView .calendar-mode-indicator {
+    background: linear-gradient(145deg, rgba(255,255,255,.19), rgba(255,255,255,.06)),
+      color-mix(in srgb, var(--panel) 88%, transparent);
+    box-shadow: 0 3px 12px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  #appView > .layout > .nav::before,
+  #mobileTabbar::before { opacity: .45; }
+}
+@media (max-width: 720px) {
+  #appView .calendar-modes { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #appView .page:not(.hidden),
+  #appView #calendarView,
+  #mobileTabbar .mobile-tab.active { animation: none !important; }
+  #appView .calendar-mode-indicator { transition: none !important; }
+}
