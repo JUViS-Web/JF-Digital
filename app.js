@@ -317,7 +317,7 @@ $("navToggle").addEventListener("click", () => {
       awards: canManageAwards(),
       events: hasPermission("services.view") || hasPermission("events.view") ||
         hasPermission("children.services.view"),
-      serviceGroups: hasPermission("events.manage_participants"),
+      serviceGroups: isAdmin() || hasPermission("events.manage_participants"),
       fegedienst: hasPermission("services.create"),
       clothing: hasPermission("clothing.view") || hasPermission("clothing.assign") ||
         hasPermission("equipment.view_stock"),
@@ -1253,7 +1253,7 @@ window.JUVIS_DATA_LOADER.init({
   getCache: () => cache,
   canViewAttendance: () => hasPermission("attendance.view_all"),
   canManageFegedienst: () => hasPermission("services.create"),
-  canManageServiceGroups: () => hasPermission("events.manage_participants"),
+  canManageServiceGroups: () => isAdmin() || hasPermission("events.manage_participants"),
   render,
   showMessage: msg
 });
@@ -1273,7 +1273,7 @@ window.JUVIS_SERVICE_GROUPS_UI.init({
   getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getMembers: () => cache.members,
   getCache: () => cache,
-  canManage: () => hasPermission("events.manage_participants"),
+  canManage: () => isAdmin() || hasPermission("events.manage_participants"),
   showMessage: msg,
   reload: load
 });
