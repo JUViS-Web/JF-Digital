@@ -14,9 +14,35 @@
   let deleteMemberRecord = async () => { throw new Error("Löschfunktion nicht verfügbar."); };
   let renderAll = null;
 
+  function moveMemberPanelsToTopLayer() {
+    ["memberFormPanel", "memberDetailPanel"].forEach(id => {
+      const panel = document.getElementById(id);
+      if (panel && panel.parentElement !== document.body) document.body.appendChild(panel);
+    });
+  }
+
+  function openMemberModal(panel) {
+    if (!panel) return;
+    moveMemberPanelsToTopLayer();
+    panel.classList.remove("hidden");
+    document.body.classList.add("member-modal-open");
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.setAttribute("tabindex", "-1");
+    requestAnimationFrame(() => panel.focus({ preventScroll: true }));
+  }
+
+  function closeMemberModal(panel) {
+    panel?.classList.add("hidden");
+    if (document.getElementById("memberFormPanel")?.classList.contains("hidden") &&
+        document.getElementById("memberDetailPanel")?.classList.contains("hidden")) {
+      document.body.classList.remove("member-modal-open");
+    }
+  }
+
   function hideMemberPanels() {
-    document.getElementById("memberFormPanel")?.classList.add("hidden");
-    document.getElementById("memberDetailPanel")?.classList.add("hidden");
+    closeMemberModal(document.getElementById("memberFormPanel"));
+    closeMemberModal(document.getElementById("memberDetailPanel"));
   }
 
   function openNewMemberForm() {
@@ -34,7 +60,7 @@
     const title = document.getElementById("memberFormTitle");
     if (title) title.textContent = "Neues Mitglied anlegen";
 
-    document.getElementById("memberFormPanel")?.classList.remove("hidden");
+    openMemberModal(document.getElementById("memberFormPanel"));
 
     const cancelButton = document.getElementById("cancelMemberEdit");
     if (cancelButton) cancelButton.hidden = false;
@@ -146,7 +172,7 @@
       if (form.elements.phone) form.elements.phone.disabled = false;
     }
 
-    document.getElementById("memberFormPanel").classList.remove("hidden");
+    openMemberModal(document.getElementById("memberFormPanel"));
     document.getElementById("cancelMemberEdit").hidden = false;
     document.getElementById("memberFormPanel").scrollIntoView({
       behavior: "smooth",
@@ -157,7 +183,7 @@
   function cancelMemberEdit() {
     window.editingMemberId = null;
     document.getElementById("memberForm").reset();
-    document.getElementById("memberFormPanel").classList.add("hidden");
+    closeMemberModal(document.getElementById("memberFormPanel"));
     document.getElementById("cancelMemberEdit").hidden = true;
     document.getElementById("memberFormTitle").textContent = "Neues Mitglied anlegen";
     showMessage("Vorgang abgebrochen.");
@@ -211,8 +237,8 @@
 
       form.reset();
       document.getElementById("cancelMemberEdit").hidden = true;
-      document.getElementById("memberFormPanel").classList.add("hidden");
-      document.getElementById("memberDetailPanel").classList.add("hidden");
+      closeMemberModal(document.getElementById("memberFormPanel"));
+      closeMemberModal(document.getElementById("memberDetailPanel"));
       document.getElementById("memberFormTitle").textContent = "Neues Mitglied anlegen";
       await reloadMembers();
     } catch (error) {
@@ -252,7 +278,7 @@
 
     try {
       await deleteMemberRecord(member.id);
-      panel.classList.add("hidden");
+      closeMemberModal(panel);
       showMessage(`Mitglied ${fullName} wurde gelöscht.`);
       await reloadMembers();
     } catch (error) {
@@ -269,6 +295,7 @@
 
   function renderMemberLists(members, activeSearch, formerSearch) {
     const activeQuery = String(activeSearch || "").toLowerCase();
+    moveMemberPanelsToTopLayer();
     const addButton = document.getElementById("addMemberButton");
     const formerButton = document.getElementById("showFormerMembersButton");
     if (addButton) addButton.hidden = !canCreateMembers();
@@ -335,11 +362,12 @@
 
     const closeDetailButton = document.getElementById("closeMemberDetail");
     if (closeDetailButton) closeDetailButton.onclick = () => {
-      document.getElementById("memberDetailPanel").classList.add("hidden");
+      closeMemberModal(document.getElementById("memberDetailPanel"));
     };
   }
 
   function init(options = {}) {
+    moveMemberPanelsToTopLayer();
     canViewList = options.canViewList || (() => false);
     canCreateMembers = options.canCreateMembers || (() => false);
     canEditAnyMember = options.canEditAnyMember || (() => false);
