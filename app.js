@@ -893,6 +893,7 @@ if (lastPage === "pushAdmin" && !canSendPush()) {
 
       if (isAdmin()) {
         await window.JUVIS_ADMIN_UI.loadMaintenanceSettings();
+        await window.JUVIS_ADMIN_UI.loadMaintenancePeriods();
       }
       if (canManageUsers()) {
         await window.JUVIS_ADMIN_UI.loadUsers();
