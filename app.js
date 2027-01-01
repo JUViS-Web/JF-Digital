@@ -176,7 +176,6 @@ $("navToggle").addEventListener("click", () => {
     events: "Dienstplan",
     serviceGroups: "Dienstgruppen",
     serviceBook: "Dienstbuch",
-    attendance: "Anwesenheit",
     absences: "Fehlzeiten",
     fegedienst: "Fegedienst",
     clothing: "Bekleidung",
@@ -473,16 +472,6 @@ $("navToggle").addEventListener("click", () => {
     
     if (page === "memberPortal") {
       window.JUVIS_MEMBER_PORTAL_UI?.load().catch(error => msg("Mitgliederbereich konnte nicht geladen werden: " + error.message));
-    }
-
-    if (page === "attendance") {
-      sb.from("event_registrations").select("event_id,member_id,status,reason,responded_at")
-        .then(({ data, error }) => {
-          if (error) throw error;
-          cache.eventRegistrations = data || [];
-          renderAttendance();
-        })
-        .catch(error => msg("Abmeldungen konnten nicht aktualisiert werden: " + error.message));
     }
 
     if (page === "messages") {
