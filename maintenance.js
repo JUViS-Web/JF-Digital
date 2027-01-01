@@ -1,10 +1,6 @@
 (() => {
   "use strict";
 
-  const config = window.JUVIS_CONFIG || {};
-  const endpoint = String(config.SUPABASE_URL || "").replace(/\/$/, "");
-  const publicKey = config.SUPABASE_ANON_KEY || "";
-
   function renderNotice(period) {
     const notice = document.getElementById("maintenanceNotice");
     const text = document.getElementById("maintenanceText");
@@ -36,33 +32,34 @@
   }
 
   async function loadMaintenanceNotice() {
-    if (!endpoint || !publicKey) {
+    const client = window.JUVIS_SUPABASE_CLIENT;
+    if (!client?.auth || typeof client.from !== "function") {
       renderNotice(null);
       return;
     }
-    const now = new Date();
-    const until = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-    const query = new URLSearchParams({
-      select: "id,title,starts_at,ends_at,message",
-      starts_at: "lte." + until.toISOString(),
-      ends_at: "gt." + now.toISOString(),
-      order: "starts_at.asc",
-      limit: "20"
-    });
+
     try {
-      const response = await fetch(endpoint + "/rest/v1/jf_manager_maintenance_periods?" + query.toString(), {
-        cache: "no-store",
-        headers: { apikey: publicKey, Authorization: "Bearer " + publicKey, Accept: "application/json" }
-      });
-      if (!response.ok) {
-        const detail = await response.text().catch(() => "");
-        throw new Error("HTTP " + response.status + (detail ? ": " + detail.slice(0, 180) : ""));
+      const { data: sessionData, error: sessionError } = await client.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!sessionData?.session) {
+        renderNotice(null);
+        return;
       }
-      const periods = await response.json();
-      const list = Array.isArray(periods) ? periods : [];
+
+      const now = new Date();
+      const until = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      const { data, error } = await client.from("jf_manager_maintenance_periods")
+        .select("id,title,starts_at,ends_at,message")
+        .lte("starts_at", until.toISOString())
+        .gt("ends_at", now.toISOString())
+        .order("starts_at", { ascending: true })
+        .limit(20);
+      if (error) throw error;
+
+      const periods = Array.isArray(data) ? data : [];
       const currentTime = Date.now();
-      const current = list.find(period => new Date(period.starts_at).getTime() <= currentTime && new Date(period.ends_at).getTime() > currentTime);
-      const next = list.find(period => new Date(period.starts_at).getTime() > currentTime && new Date(period.ends_at).getTime() > currentTime);
+      const current = periods.find(period => new Date(period.starts_at).getTime() <= currentTime && new Date(period.ends_at).getTime() > currentTime);
+      const next = periods.find(period => new Date(period.starts_at).getTime() > currentTime && new Date(period.ends_at).getTime() > currentTime);
       renderNotice(current || next || null);
     } catch (error) {
       console.warn("JF DIGITAL Wartungshinweis:", error);
@@ -70,10 +67,9 @@
     }
   }
 
-  loadMaintenanceNotice();
+  window.JUVIS_MAINTENANCE = { load: loadMaintenanceNotice };
   window.addEventListener("focus", loadMaintenanceNotice);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) loadMaintenanceNotice();
   });
-  window.setInterval(loadMaintenanceNotice, 5 * 60 * 1000);
 })();
