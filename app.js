@@ -826,6 +826,7 @@ window.JUVIS_SERVICE_BOOK_UI.bindBackButton(showPage);
         window.JUVIS_PERMISSIONS.getRoleLabel(role());
 
       $("connection").textContent = "Angemeldet";
+      window.JUVIS_MAINTENANCE?.load?.();
 
       let lastPage = "home";
 
