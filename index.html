@@ -34,7 +34,7 @@
 <style>
 .service-import-row{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:var(--panel)}.service-import-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}.service-import-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}.service-import-grid input{width:100%;min-width:0}.service-import-wide{grid-column:1/-1}.status-pill.warning{background:rgba(210,145,35,.18);color:#c28a24}#serviceImportStatus[data-error="true"]{color:var(--danger,#d33)}@media(max-width:520px){.service-import-grid{grid-template-columns:1fr}.service-import-wide{grid-column:auto}}
 </style><link rel="stylesheet" href="documents-2027.css?v=20270101-1">
-<link rel="stylesheet" href="scanner-2027.css?v=20270101-1">\n</head>
+<link rel="stylesheet" href="scanner-2027.css?v=20270101-1">\n<link rel="stylesheet" href="admin-maintenance.css?v=maintenance-admin-20270101-1">\n</head>
 <body>
 <div id="authView" class="app auth">
  <div class="top"><img class="logo logo-dark" src="./assets/jf-digital-dark.svg?v=20261212-11" alt="JF DIGITAL"><img class="logo logo-light" src="./assets/jf-digital-light.svg?v=20261212-11" alt="JF DIGITAL"><div><div class="brand">JF DIGITAL</div><div class="sub">DIE DIGITALE JUGENDFEUERWEHR</div></div><button type="button" class="theme-toggle" data-theme-toggle aria-label="Darstellung wechseln">Dark Mode</button></div>
@@ -49,7 +49,7 @@
   Konten erhalten zunächst die Rolle „Mitglied“. Weitere Rollen
   müssen durch eine autorisierte Administration vergeben werden.
 </p>
-  <p class="support-entry"><a href="./support/">Support &amp; Ticketstatus</a></p>
+  <p class="support-entry"><a href="https://juvis-web.github.io/JF-Center/melden.html">Support &amp; Ticketstatus</a></p>
  </div>
 </div>
   
@@ -62,7 +62,7 @@
         JUVIS wird aufgrund von geplanten Update-Arbeiten vom 30.11.2026 bis zum 18.12.2026 nicht erreichbar sein.
       </p>
       <p class="maintenance-dates" id="maintenanceDates"></p>
-      <p class="support-entry"><a href="./support/">Support erreichen / Ticketstatus prüfen</a></p>
+      <p class="support-entry"><a href="https://juvis-web.github.io/JF-Center/melden.html">Support erreichen / Ticketstatus prüfen</a></p>
     </div>
   </div>
 </div>
@@ -1006,6 +1006,29 @@
     <button type="button" id="saveMaintenance">Einstellung speichern</button>
     <p id="adminMessage" class="muted"></p>
   </div>
+
+  <div class="panel" id="maintenancePeriodsPanel">
+    <div class="row row-space-between maintenance-periods-heading">
+      <div><h2>Wartungsfenster</h2><p class="muted">Geplante und laufende Wartungszeiträume zentral verwalten.</p></div>
+      <button type="button" id="maintenancePeriodAdd">＋ Wartungsfenster erstellen</button>
+    </div>
+    <div id="maintenancePeriodList" class="maintenance-period-list"><p class="muted">Wartungsfenster werden geladen …</p></div>
+    <p id="maintenancePeriodsStatus" class="muted" role="status" aria-live="polite"></p>
+  </div>
+  <div id="maintenanceEditorOverlay" class="maintenance-editor-overlay hidden" aria-hidden="true">
+    <form id="maintenanceEditorForm" class="maintenance-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="maintenanceEditorTitle">
+      <div class="row row-space-between"><h2 id="maintenanceEditorTitle">Wartungsfenster erstellen</h2><button type="button" class="secondary" id="maintenanceEditorClose" aria-label="Schließen">×</button></div>
+      <label for="maintenancePeriodTitle">Titel</label>
+      <input id="maintenancePeriodTitle" maxlength="160" required placeholder="z. B. Datenbank-Update">
+      <label for="maintenancePeriodMessage">Beschreibung</label>
+      <textarea id="maintenancePeriodMessage" maxlength="1200" rows="3" placeholder="Welche Arbeiten finden statt?"></textarea>
+      <div class="maintenance-editor-dates">
+        <div><label for="maintenancePeriodStart">Beginn</label><input id="maintenancePeriodStart" type="datetime-local" required></div>
+        <div><label for="maintenancePeriodEnd">Ende</label><input id="maintenancePeriodEnd" type="datetime-local" required></div>
+      </div>
+      <div class="row maintenance-editor-actions"><button type="submit" id="maintenancePeriodSave">Wartungsfenster erstellen</button><button type="button" class="secondary" id="maintenanceEditorCancel">Abbrechen</button></div>
+    </form>
+  </div>
 </section>
 
 <section id="pushAdmin" class="page hidden">
@@ -1218,7 +1241,7 @@
 </section>
  </main></div>
 <nav id="mobileTabbar" class="mobile-tabbar" aria-label="Hauptnavigation"></nav>
-<div class="foot">JF DIGITAL · Zugang nur für autorisierte Nutzer · <a href="./support/">Support</a></div>
+<div class="foot">JF DIGITAL · 202 Nutzer · <a href="https://juvis-web.github.io/JF-Center/melden.html" target="_blank" rel="noopener">Support melden</a> · <a href="https://juvis-web.github.io/JF-Center/track-ticket.html" target="_blank" rel="noopener">Ticket verfolgen</a></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
