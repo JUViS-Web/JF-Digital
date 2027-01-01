@@ -202,6 +202,8 @@
     const buttons = [...group.querySelectorAll("[data-calendar-mode]")];
     const activeIndex = Math.max(0, buttons.findIndex(button => button.dataset.calendarMode === mode));
     group.style.setProperty("--calendar-mode-index", activeIndex);
+    group.style.setProperty("--calendar-mode-offset", (activeIndex * 100) + "%");
+    group.style.setProperty("--calendar-mode-gap-offset", (activeIndex * 4) + "px");
     buttons.forEach(button => {
       const active = button.dataset.calendarMode === mode;
       button.classList.toggle("is-selected", active);
