@@ -55,3 +55,7 @@
 @media(max-width:900px){.fegedienst-layout{grid-template-columns:1fr}.fegedienst-form-panel,.fegedienst-history-panel,.fegedienst-stats-panel{grid-column:1;grid-row:auto}.fegedienst-suggestion-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){#fegedienstMemberList{grid-template-columns:1fr}.fegedienst-stats-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.fegedienst-suggestion-grid{grid-template-columns:1fr}.fegedienst-suggestion{padding:12px}.fegedienst-suggestion-members{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.fegedienst-suggestion-person{display:grid;justify-items:center;text-align:center}.fegedienst-suggestion-person b{max-width:100%}.fegedienst-suggestion-person small{display:none}.fegedienst-section-heading{align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.fegedienst-member,.fegedienst-suggestion{transition:none!important}}
+
+.fegedienst-history-actions{display:grid;justify-items:end;gap:7px;flex:0 0 auto}
+.fegedienst-history-actions button{min-height:32px;padding:4px 10px;font-size:11px}
+@media(max-width:560px){.fegedienst-history-actions{gap:5px}.fegedienst-history-status{display:none}}
