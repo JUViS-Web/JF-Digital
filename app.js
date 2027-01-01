@@ -84,6 +84,25 @@ $("mobileNavClose").addEventListener("click", () => {
   $("mobileMoreButton")?.setAttribute("aria-expanded", "false");
 });
 
+// Auf iPad lässt sich die obere Island auch über ihre freie Fläche öffnen.
+$("nav").addEventListener("click", event => {
+  const tablet = window.matchMedia("(min-width: 721px) and (max-width: 1100px)").matches;
+  if (!tablet || event.target.closest("[data-page], a, #logout, #mobileNavClose")) return;
+
+  const layout = $("appLayout");
+  const expanded = layout.classList.toggle("nav-expanded");
+  $("navToggle").setAttribute("aria-expanded", String(expanded));
+  $("navToggle").setAttribute(
+    "aria-label",
+    expanded ? "Navigation einklappen" : "Navigation ausklappen"
+  );
+  $("navToggle").setAttribute(
+    "title",
+    expanded ? "Navigation einklappen" : "Navigation ausklappen"
+  );
+  $("navToggle").innerHTML = '<span aria-hidden="true">' + (expanded ? "‹" : "☰") + '</span>';
+});
+
 $("navToggle").addEventListener("click", () => {
   const layout = $("appLayout");
   const mobile = window.matchMedia("(max-width: 720px)").matches;
