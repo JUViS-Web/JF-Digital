@@ -388,7 +388,6 @@
       };
     });
 
-    const calendarContainer = $("calendarView");
     if (calendarContainer && !calendarContainer.dataset.gesturesBound) {
       calendarContainer.dataset.gesturesBound = "true";
       let startX = 0;
