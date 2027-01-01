@@ -942,7 +942,22 @@ if (lastPage === "pushAdmin" && !canSendPush()) {
         console.warn("JF DIGITAL: Zentrale Datenladung mit Fehlern abgeschlossen.", loadResult?.failures || []);
       }
       showPage(lastPage);
-      if (loadResult?.failures?.length) {
+
+      // Nach dem Einblenden der App-Ansicht alle datenabhängigen Oberflächen
+      // nochmals aus dem vollständig geladenen gemeinsamen Cache aufbauen.
+      render();
+
+      const dataStatus = window.JUVIS_DATA_DIAGNOSTICS;
+      if (dataStatus && (
+        dataStatus.counts.members !== dataStatus.rendered.members ||
+        (dataStatus.counts.awards > 0 && dataStatus.rendered.awards === 0)
+      )) {
+        console.warn("JF DIGITAL – Daten vorhanden, aber Darstellung unvollständig:", dataStatus);
+        msg("Daten sind geladen, werden aber nicht vollständig angezeigt. Mitglieder: " +
+          dataStatus.counts.members + " geladen / " + dataStatus.rendered.members +
+          " angezeigt; Auszeichnungen: " + dataStatus.counts.awards +
+          " geladen / " + dataStatus.rendered.awards + " angezeigt.");
+      } else if (loadResult?.failures?.length) {
         msg("Datenabruf unvollständig: " + loadResult.failures.join(" · "));
       }
       await window.JUVIS_GUARDIAN_ABSENCE_UI?.load();
