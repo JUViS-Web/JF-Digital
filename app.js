@@ -460,6 +460,7 @@ $("navToggle").addEventListener("click", () => {
     bar.append(more);
   }
   function showPage(page) {
+    if (page !== "scanner") window.JUVIS_SCANNER_UI?.stopCamera?.();
     if (!canAccessPage(page)) {
       msg("Du hast keine Berechtigung für diesen Bereich.");
       return;
@@ -527,8 +528,8 @@ $("navToggle").addEventListener("click", () => {
     $("mobileMoreButton")?.setAttribute("aria-expanded", "false");
     clearMsg();
 
-    if (page === "scanner" && !window.Html5Qrcode) {
-      msg("QR-Bibliothek konnte nicht geladen werden. Prüfe die Internetverbindung.");
+    if (page === "scanner" && !window.ZXingBrowser?.BrowserMultiFormatReader) {
+      msg("Barcode-Bibliothek konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite neu.");
     }
     
         if (page === "absences") {
