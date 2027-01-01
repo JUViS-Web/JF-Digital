@@ -60,7 +60,7 @@
         updateMemberCheckboxes();
       }
     };
-    eventSelect.onchange = applyRecordToForm;
+    eventSelect.onchange = () => render(currentData, escape, canManageCurrent);
     applyRecordToForm();
   }
 
