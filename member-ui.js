@@ -303,12 +303,27 @@
 
     // Die Datenbank liefert bei Mitgliedern und Erziehungsberechtigten bereits
     // ausschließlich das eigene Profil bzw. verknüpfte Kinderprofile zurück.
-    const visibleMembers = members;
+    const visibleMembers = Array.isArray(members) ? members : [];
     const formerQuery = String(formerSearch || "").toLowerCase();
+    const activeMembers = visibleMembers.filter(member => {
+      const leaveDate = member?.leave_date;
+      return leaveDate === null || leaveDate === undefined || String(leaveDate).trim() === "";
+    });
+    window.JUVIS_MEMBER_RENDER_DIAGNOSTICS = {
+      receivedType: Array.isArray(members) ? "array" : typeof members,
+      receivedCount: visibleMembers.length,
+      activeCount: activeMembers.length,
+      formerCount: visibleMembers.length - activeMembers.length,
+      sample: visibleMembers.slice(0, 2).map(member => ({
+        id: member?.id,
+        first_name: member?.first_name,
+        last_name: member?.last_name,
+        leave_date: member?.leave_date
+      }))
+    };
 
-    document.getElementById("memberList").innerHTML = visibleMembers
-      .filter(member => !member.leave_date)
-      .filter(member => `${member.first_name} ${member.last_name}`.toLowerCase().includes(activeQuery))
+    document.getElementById("memberList").innerHTML = activeMembers
+      .filter(member => `${member.first_name || ""} ${member.last_name || ""}`.toLowerCase().includes(activeQuery))
       .map(member => `
         <button type="button" class="member-card" data-open-member="${escapeHtml(member.id)}">
           <span class="member-card-icon">♙</span>
