@@ -1,0 +1,219 @@
+/* JF DIGITAL – Phase 4: Dashboard und Inhaltsbereiche 2027 */
+
+/* Arbeitsbereich: konsistente Abstände und klare Inhalts-Hierarchie */
+#appView > .layout > main { min-width: 0; }
+#appView > .layout > main > .page { min-width: 0; }
+#appView > .layout > main > .page > .panel,
+#appView > .layout > main > .page > .card {
+  margin-bottom: 16px;
+}
+#appView > .layout > main > .page > .panel:last-child,
+#appView > .layout > main > .page > .card:last-child { margin-bottom: 0; }
+
+#appView .page > .panel > h2:first-child,
+#appView .page > .panel > .mainhead h2,
+#appView .page > .panel > .row h2 {
+  color: var(--text);
+  letter-spacing: -.02em;
+}
+#appView .page > .panel > p.muted:first-of-type {
+  line-height: 1.55;
+}
+#appView .page .mainhead {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#appView .page .page-heading { min-width: 0; }
+#appView .page .page-heading h2 { margin-bottom: 4px; }
+
+/* Dashboard – Kennzahlen als kompakte, klickbare Informationsflächen */
+#home #dashboardStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 14px;
+  margin: 0 0 18px;
+}
+#home .dashboard-stat {
+  position: relative;
+  min-height: 126px;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(145deg,
+    color-mix(in srgb, var(--panel) 96%, var(--brand-orange-soft)),
+    var(--panel));
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+#home .dashboard-stat::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--brand-red), var(--brand-orange));
+  opacity: .7;
+}
+#home .dashboard-stat span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: .01em;
+}
+#home .dashboard-stat strong {
+  color: var(--text);
+  font-size: clamp(27px, 3vw, 34px);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -.045em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+#home .dashboard-stat small {
+  color: var(--muted);
+  font-size: 12px;
+}
+#home .dashboard-stat:hover {
+  border-color: color-mix(in srgb, var(--red) 42%, var(--border));
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+#home .dashboard-stat:focus-visible { outline-offset: 3px; }
+
+/* Nächste Dienste – klare Zeilen statt optisch gleichgewichtiger Kacheln */
+#home .home-upcoming-panel {
+  padding: 20px;
+}
+#home .home-upcoming-panel > .row {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+#home .home-upcoming-panel > .row h2 { margin: 0; }
+#home .dashboard-upcoming-entry {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+#home .dashboard-upcoming-entry:last-child { border-bottom: 0; }
+#home .dashboard-upcoming-entry:hover {
+  background: var(--panel2);
+  border-radius: var(--radius-md);
+}
+#home .dashboard-upcoming-entry .icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 12px;
+  background: var(--brand-orange-soft);
+  color: var(--red);
+  font-size: 18px;
+}
+#home .dashboard-upcoming-entry .grow { min-width: 0; }
+#home .dashboard-upcoming-entry b {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: var(--font-weight-semibold);
+}
+#home .dashboard-upcoming-entry small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+#home .dashboard-upcoming-entry > span:last-child {
+  color: var(--muted);
+  font-size: 21px;
+}
+
+/* Neuigkeiten – lesbare Nachrichtenabschnitte */
+#home #dashboardLatestMessagesPanel { padding: 20px; }
+#home #dashboardLatestMessagesPanel h2 { margin-bottom: 10px; }
+#home #dashboardLatestMessages .entry {
+  align-items: flex-start;
+  padding: 14px 2px;
+  border-bottom: 1px solid var(--line);
+}
+#home #dashboardLatestMessages .entry:last-child { border-bottom: 0; }
+#home #dashboardLatestMessages .entry b {
+  font-size: 14px;
+  font-weight: var(--font-weight-semibold);
+}
+#home #dashboardLatestMessages .entry small {
+  display: block;
+  margin: 4px 0 8px;
+  font-size: 11px;
+}
+#home #dashboardLatestMessages .entry p {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Verwaltungslisten: strukturierte Zeilen und zurückhaltende Hervorhebung */
+#appView .member-card {
+  min-height: 70px;
+  margin-bottom: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+#appView .member-card-icon {
+  border-radius: 12px;
+  background: var(--brand-orange-soft);
+  color: var(--red);
+}
+#appView .entry {
+  min-width: 0;
+  gap: 12px;
+}
+#appView .entry .grow { overflow-wrap: anywhere; }
+#appView .entry small { line-height: 1.45; }
+
+/* Verwaltungsübersichten mit Tabellen bleiben auf schmalen Geräten bedienbar */
+#appView .page table { font-variant-numeric: tabular-nums; }
+#appView .page table tbody tr:last-child td { border-bottom: 0; }
+
+/* Responsive Dashboard */
+@media (min-width: 1101px) {
+  #home .dashboard-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #home .home-upcoming-panel,
+  #home #dashboardLatestMessagesPanel { max-width: 100%; }
+}
+@media (max-width: 720px) {
+  #home #dashboardStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin-bottom: 12px;
+  }
+  #home .dashboard-stat {
+    min-height: 112px;
+    padding: 13px;
+    border-radius: var(--radius-md);
+  }
+  #home .dashboard-stat strong { font-size: 27px; }
+  #home .home-upcoming-panel,
+  #home #dashboardLatestMessagesPanel { padding: 14px; }
+  #home .home-upcoming-panel > .row { align-items: stretch; }
+  #home .home-upcoming-panel > .row button { width: 100%; }
+  #home .dashboard-upcoming-entry { gap: 10px; padding-inline: 4px; }
+}
+@media (max-width: 380px) {
+  #home #dashboardStats { grid-template-columns: minmax(0, 1fr); }
+  #home .dashboard-stat { min-height: 94px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #home .dashboard-stat,
+  #home .dashboard-upcoming-entry { transition: none !important; }
+}
