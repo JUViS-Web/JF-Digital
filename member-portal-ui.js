@@ -18,7 +18,7 @@
     if (!user) return [];
     const members = getMembers();
     const own = members.filter(member =>
-      member.auth_user_id === user.id && !member.leave_date
+      String(member.auth_user_id || "") === String(user.id || "") && !member.leave_date
     );
     const children = getRole() === "erziehungsberechtigte"
       ? members.filter(member =>
