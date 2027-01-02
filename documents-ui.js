@@ -29,11 +29,22 @@
   }
 
   async function resolveDocumentUrl(doc) {
-    const raw = String(doc.url || "");
-    if (!raw.startsWith("storage://")) return raw;
-    const path = raw.slice("storage://".length);
-    const { data, error } = await getSupabase().storage.from(bucketName).createSignedUrl(path, 300);
+    const raw = String(doc?.url || "").trim();
+    if (!raw) return "";
+    if (!raw.startsWith("storage://")) {
+      let parsed;
+      try { parsed = new URL(raw); } catch { throw new Error("Ungültige Linkadresse."); }
+      if (!["https:", "http:"].includes(parsed.protocol)) {
+        throw new Error("Nur http- und https-Links sind erlaubt.");
+      }
+      return parsed.href;
+    }
+    const path = raw.slice("storage://".length).replace(/^\\/+/, "");
+    const client = getSupabase();
+    if (!client?.storage) throw new Error("Supabase-Dateispeicher ist nicht verfügbar.");
+    const { data, error } = await client.storage.from(bucketName).createSignedUrl(path, 300);
     if (error) throw error;
+    if (!data?.signedUrl) throw new Error("Für diese Datei konnte kein Zugriffslink erstellt werden.");
     return data.signedUrl;
   }
 
@@ -42,7 +53,7 @@
     if (!target) return;
     objectUrls.forEach(url => URL.revokeObjectURL(url));
     objectUrls = [];
-    const docs = getDocuments();
+    const docs = Array.isArray(getDocuments()) ? getDocuments().filter(Boolean) : [];
     if (!docs.length) {
       target.innerHTML = '<p class="muted">Noch keine Dokumente oder Links vorhanden. Über „Eintrag erstellen“ kannst du den ersten Eintrag hinzufügen.</p>';
       return;
@@ -62,13 +73,21 @@
         '</small><div class="docs-entry-link">' + link + '</div></div>' + makeRemoveButton("documents", doc.id) + '</article>';
     }));
     target.innerHTML = rows.join("");
+    window.JUVIS_DOCUMENTS_DIAGNOSTICS = {
+      checkedAt: new Date().toISOString(),
+      count: docs.length,
+      unavailable: rows.filter(row => row.includes("Datei derzeit nicht verfügbar")).length
+    };
   }
 
   async function uploadFile(file) {
     if (!file) return null;
     if (file.size > 20 * 1024 * 1024) throw new Error("Die Datei ist größer als 20 MB.");
     const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "datei";
-    const path = Date.now() + "-" + crypto.randomUUID() + "/" + safeName;
+    const unique = window.crypto?.randomUUID
+      ? window.crypto.randomUUID()
+      : Date.now() + "-" + Math.random().toString(36).slice(2);
+    const path = Date.now() + "-" + unique + "/" + safeName;
     const { error } = await getSupabase().storage.from(bucketName).upload(path, file, {
       cacheControl: "3600", upsert: false, contentType: file.type || "application/octet-stream"
     });
@@ -103,6 +122,10 @@
         return;
       }
       const file = $("docFile")?.files?.[0];
+      if (!getSupabase()?.storage) {
+        if (status) status.textContent = "Der Dateispeicher ist nicht verfügbar. Bitte prüfe die Supabase-Verbindung.";
+        return;
+      }
       if (file && data.url?.trim()) {
         if (status) status.textContent = "Bitte entweder eine Datei oder einen externen Link angeben.";
         return;
