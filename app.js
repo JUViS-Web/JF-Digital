@@ -591,26 +591,29 @@ function renderFegedienst() {
     const memberList = $("memberList");
     const awardList = $("awardList");
 
-    if (memberList && Array.isArray(cache.members) && cache.members.length &&
-        memberList.querySelectorAll("[data-open-member]").length === 0) {
-      const query = String($("memberSearch")?.value || "").trim().toLocaleLowerCase("de");
-      const active = cache.members.filter(member =>
-        member && (member.leave_date == null || String(member.leave_date).trim() === "")
-      ).filter(member =>
-        `${member.first_name || ""} ${member.last_name || ""}`.toLocaleLowerCase("de").includes(query)
-      );
-      memberList.innerHTML = active.map(member => `
-        <button type="button" class="member-card" data-open-member="${esc(member.id)}">
-          <span class="member-card-icon">♙</span>
-          <span class="member-card-info">
-            <strong>${esc(member.first_name)} ${esc(member.last_name)}</strong>
-            <small>Aktives Mitglied · Spind ${esc(member.locker_number || "–")}</small>
-          </span>
-          <span class="member-card-arrow" aria-hidden="true">›</span>
-        </button>
-      `).join("") || '<p class="muted">Keine aktiven Mitglieder gefunden.</p>';
+    if (memberList && Array.isArray(cache.members) && cache.members.length) {
+      if (memberList.querySelectorAll("[data-open-member]").length === 0) {
+        const query = String($("memberSearch")?.value || "").trim().toLocaleLowerCase("de");
+        const active = cache.members.filter(member =>
+          member && (member.leave_date == null || String(member.leave_date).trim() === "")
+        ).filter(member =>
+          `${member.first_name || ""} ${member.last_name || ""}`.toLocaleLowerCase("de").includes(query)
+        );
+        memberList.innerHTML = active.map(member => `
+          <button type="button" class="member-card" data-open-member="${esc(member.id)}">
+            <span class="member-card-icon">♙</span>
+            <span class="member-card-info">
+              <strong>${esc(member.first_name)} ${esc(member.last_name)}</strong>
+              <small>Aktives Mitglied · Spind ${esc(member.locker_number || "–")}</small>
+            </span>
+            <span class="member-card-arrow" aria-hidden="true">›</span>
+          </button>
+        `).join("") || '<p class="muted">Keine aktiven Mitglieder gefunden.</p>';
+        console.error("JF DIGITAL: Mitglieder wurden durch den zentralen Render-Fallback dargestellt.");
+      }
       const formerList = $("formerMemberList");
-      if (formerList && hasPermission("members.view_former")) {
+      if (formerList && hasPermission("members.view_former") &&
+          formerList.querySelectorAll("[data-open-member]").length === 0) {
         const former = cache.members.filter(member =>
           member && member.leave_date != null && String(member.leave_date).trim() !== ""
         );
@@ -624,9 +627,9 @@ function renderFegedienst() {
             <span class="member-card-arrow" aria-hidden="true">›</span>
           </button>
         `).join("") || '<p class="muted">Keine ausgetretenen Mitglieder gefunden.</p>';
+        console.error("JF DIGITAL: Ausgetretene Mitglieder wurden durch den zentralen Render-Fallback dargestellt.");
       }
       window.JUVIS_MEMBER_UI?.bindMemberCardButtons?.();
-      console.error("JF DIGITAL: Mitglieder wurden durch den zentralen Render-Fallback dargestellt.");
     }
 
     if (awardList && Array.isArray(cache.awards) && cache.awards.length &&
@@ -653,7 +656,7 @@ function renderFegedienst() {
 
     window.JUVIS_CORE_RENDER_DIAGNOSTICS = {
       memberData: Array.isArray(cache.members) ? cache.members.length : "not-array",
-      memberDom: memberList?.querySelectorAll("[data-open-member]").length || 0,
+      memberDom: (memberList?.querySelectorAll("[data-open-member]").length || 0) + ($("formerMemberList")?.querySelectorAll("[data-open-member]").length || 0),
       awardData: Array.isArray(cache.awards) ? cache.awards.length : "not-array",
       awardDom: awardList?.querySelectorAll(".entry").length || 0,
       memberUiAvailable: typeof window.JUVIS_MEMBER_UI?.renderMemberLists === "function",
