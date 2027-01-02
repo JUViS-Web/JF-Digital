@@ -1,6 +1,8 @@
 (() => {
   let getMembers = () => [];
   let getEvents = () => [];
+  let getAttendance = () => [];
+  let lastRenderSnapshot = null;
   let canEdit = () => false;
   let getSupabase = () => null;
   let canManage = () => false;
@@ -138,18 +140,28 @@
 
   list.textContent = "Fehlzeiten werden geladen …";
 
-  const { data, error } = await getSupabase()
-    .from("attendance")
-    .select("*")
-    .eq("status", "absent")
-    .order("created_at", { ascending: false });
+  // Die zentrale Datenladung enthält bereits alle Anwesenheitseinträge.
+  // Die Fehlzeitenübersicht nutzt denselben Cache statt einen zweiten,
+  // abweichenden REST-Aufruf mit eigenem Filter auszuführen.
+  const attendance = getAttendance();
+  const statusCounts = attendance.reduce((counts, item) => {
+    const status = String(item.status || "(leer)").toLowerCase();
+    counts[status] = (counts[status] || 0) + 1;
+    return counts;
+  }, {});
+  const absentRows = attendance.filter(item => String(item.status || "").toLowerCase() === "absent");
+  lastRenderSnapshot = {
+    at: new Date().toISOString(),
+    attendanceIsArray: Array.isArray(attendance),
+    attendanceCount: attendance.length,
+    statusCounts,
+    absentCount: absentRows.length,
+    memberCount: getMembers().length,
+    eventCount: getEvents().length,
+    canManage: Boolean(canManage())
+  };
 
-  if (error) {
-    list.textContent = "Fehler beim Laden: " + error.message;
-    return;
-  }
-
-  let absences = (data || []).map(item => {
+  let absences = absentRows.map(item => {
     const member = getMembers().find(entry => String(entry.id) === String(item.member_id));
     const event = getEvents().find(entry => String(entry.id) === String(item.event_id));
     return {
@@ -278,6 +290,7 @@
   function init(options = {}) {
     getMembers = options.getMembers || (() => []);
     getEvents = options.getEvents || (() => []);
+    getAttendance = options.getAttendance || (() => []);
     getSupabase = options.getSupabase || (() => null);
     canManage = options.canManage || (() => false);
     canEdit = options.canEdit || (() => false);
@@ -286,5 +299,8 @@
     escapeHtml = options.escapeHtml || (value => String(value ?? ""));
   }
 
-  window.JUVIS_ABSENCES_UI = { init, render, bindFilters };
+  window.JUVIS_ABSENCES_UI = {
+    init, render, bindFilters,
+    getDiagnosticSnapshot: () => lastRenderSnapshot
+  };
 })();
