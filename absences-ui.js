@@ -184,7 +184,7 @@
 
   if (reasonFilter.value) {
   absences = absences.filter(item => {
-    const reason = item.excuse_reason || "Unentschuldigt";
+    const reason = item.excuse_reason || (String(item.status || item.absence_status || "").toLowerCase() === "excused" ? "Entschuldigt" : "Unentschuldigt");
 
     return reason === reasonFilter.value ||
       reason.startsWith(reasonFilter.value + ": ");
