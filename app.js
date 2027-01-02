@@ -337,6 +337,18 @@ $("navToggle").addEventListener("click", () => {
     return Boolean(rules[page]);
   }
 
+  // Dashboard früh initialisieren: Die Konfiguration darf nicht davon abhängen,
+  // ob ein späteres, unabhängiges App-Modul erfolgreich startet.
+  window.JUVIS_DASHBOARD_UI.init({
+    getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
+    getRole: role,
+    getUser: () => user,
+    getCache: () => cache,
+    canAccessPage,
+    hasPermission,
+    showPage
+  });
+
   window.JUVIS_PAGE_ACCESS_DIAGNOSTICS = {
     checkedAt: null,
     lastAttempt: null,
@@ -1509,15 +1521,7 @@ window.JUVIS_MEMBER_PORTAL_UI.init({
   escapeHtml: esc
 });
 
-window.JUVIS_DASHBOARD_UI.init({
-  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
-  getRole: role,
-  getUser: () => user,
-  getCache: () => cache,
-  canAccessPage,
-  hasPermission,
-  showPage
-});
+
 
 window.JUVIS_PROFILE_UI.init({
   getUser: () => user,
