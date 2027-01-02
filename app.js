@@ -138,11 +138,9 @@ $("navToggle").addEventListener("click", () => {
   
   let sb = null;
 
-  // Supabase-Start unmittelbar nach den Grundvariablen ausführen.
-  // Die Funktion boot ist als Function Declaration bereits hoisted.
-  // Dadurch können Fehler in späteren UI-Initialisierungen den Login nicht blockieren.
-  boot();
-
+  // Supabase-Start erfolgt erst nach der Initialisierung aller Module.
+  // So kann die wiederhergestellte Sitzung niemals den Datenloader mit
+  // seinem leeren Standard-Cache aufrufen.
   let user = null;
   let profile = null;
   let signingInUserId = null;
@@ -1546,4 +1544,7 @@ window.JUVIS_CLOTHING_UI.init({
 });
 
   window.setupClothingSizes();
+
+  // Erst jetzt starten: Cache, Datenloader und alle UI-Module sind bereit.
+  boot();
 })();
