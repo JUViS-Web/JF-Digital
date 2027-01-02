@@ -26,7 +26,8 @@
       },
       calls: { ...calls },
       coreRender: window.JUVIS_CORE_RENDER_DIAGNOSTICS || null,
-      dataLoad: window.JUVIS_DATA_LOAD_DIAGNOSTICS || null,
+      dataLoad: window.JUVIS_DATA_DIAGNOSTICS || window.JUVIS_DATA_LOAD_DIAGNOSTICS || null,
+      session: window.JUVIS_SESSION_DIAGNOSTICS || null,
       script: document.querySelector('script[src*="app.js"]')?.src || "nicht gefunden"
     };
   }
