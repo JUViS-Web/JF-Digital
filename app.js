@@ -325,7 +325,7 @@ $("navToggle").addEventListener("click", () => {
       docs: hasPermission("documents.view") || hasPermission("documents.view_shared") ||
         hasPermission("documents.view_released"),
       scanner: ["admin", "jf_wart", "jugendsprecher", "betreuer"].includes(role()),
-      lockerManagement: hasPermission("lockers.view") || hasPermission("lockers.create") || hasPermission("lockers.update"),
+      lockerManagement: role() === "admin" || hasPermission("lockers.view") || hasPermission("lockers.create") || hasPermission("lockers.update"),
       attendance: hasPermission("attendance.view_all") || hasPermission("attendance.create"),
       absences: hasPermission("attendance.view_all") ||
         ["member", "erziehungsberechtigte", "jugendsprecher", "stv_jugendsprecher", "sonstige_funktion"].includes(role()),
@@ -1555,7 +1555,7 @@ window.JUVIS_LOCKER_MANAGEMENT_UI.init({
   getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUserId: () => user?.id,
   getMembers: () => cache.members,
-  canManage: () => hasPermission("lockers.create") || hasPermission("lockers.update"),
+  canManage: () => role() === "admin" || hasPermission("lockers.create") || hasPermission("lockers.update"),
   escapeHtml: esc,
   showMessage: msg
 });
