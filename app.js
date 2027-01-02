@@ -609,6 +609,22 @@ function renderFegedienst() {
           <span class="member-card-arrow" aria-hidden="true">›</span>
         </button>
       `).join("") || '<p class="muted">Keine aktiven Mitglieder gefunden.</p>';
+      const formerList = $("formerMemberList");
+      if (formerList && hasPermission("members.view_former")) {
+        const former = cache.members.filter(member =>
+          member && member.leave_date != null && String(member.leave_date).trim() !== ""
+        );
+        formerList.innerHTML = former.map(member => `
+          <button type="button" class="member-card" data-open-member="${esc(member.id)}">
+            <span class="member-card-icon">♙</span>
+            <span class="member-card-info">
+              <strong>${esc(member.first_name)} ${esc(member.last_name)}</strong>
+              <small>Ausgetreten am ${esc(member.leave_date)} · Spind ${esc(member.locker_number || "–")}</small>
+            </span>
+            <span class="member-card-arrow" aria-hidden="true">›</span>
+          </button>
+        `).join("") || '<p class="muted">Keine ausgetretenen Mitglieder gefunden.</p>';
+      }
       window.JUVIS_MEMBER_UI?.bindMemberCardButtons?.();
       console.error("JF DIGITAL: Mitglieder wurden durch den zentralen Render-Fallback dargestellt.");
     }
@@ -1012,13 +1028,13 @@ if (lastPage === "pushAdmin" && !canSendPush()) {
       const dataStatus = window.JUVIS_DATA_DIAGNOSTICS;
       if (dataStatus) {
         dataStatus.rendered = {
-          members: document.getElementById("memberList")?.querySelectorAll("[data-open-member]").length || 0,
+          members: (document.getElementById("memberList")?.querySelectorAll("[data-open-member]").length || 0) + (document.getElementById("formerMemberList")?.querySelectorAll("[data-open-member]").length || 0),
           awards: document.getElementById("awardList")?.querySelectorAll(".entry").length || 0,
           dashboardStats: document.getElementById("dashboardStats")?.querySelectorAll(".dashboard-stat").length || 0
         };
       }
       if (dataStatus && (
-        dataStatus.counts.members !== dataStatus.rendered.members ||
+        (dataStatus.counts.members > 0 && dataStatus.rendered.members === 0) ||
         (dataStatus.counts.awards > 0 && dataStatus.rendered.awards === 0)
       )) {
         console.warn("JF DIGITAL – Daten vorhanden, aber Darstellung unvollständig:", dataStatus);
