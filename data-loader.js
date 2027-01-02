@@ -76,6 +76,8 @@
 
   async function loadInternal() {
     const cache = getCache();
+    const cacheIdentity = { loaderCache: cache, appCacheMatches: cache === window.JUVIS_APP_CACHE_DIAGNOSTICS?.cacheRef,
+      before: { members: Array.isArray(cache.members) ? cache.members.length : String(cache.members), awards: Array.isArray(cache.awards) ? cache.awards.length : String(cache.awards) } };
     const failures = [];
 
     // Bereits geladene Daten bleiben sichtbar, bis ein neuer Abruf erfolgreich
@@ -148,6 +150,7 @@
 
     await worker();
 
+    cacheIdentity.beforeRender = { members: Array.isArray(cache.members) ? cache.members.length : String(cache.members), awards: Array.isArray(cache.awards) ? cache.awards.length : String(cache.awards) };
     try {
       render();
     } catch (error) {
@@ -159,6 +162,9 @@
     // die Supabase geliefert hat, und Elementen, die tatsächlich gerendert wurden.
     window.JUVIS_DATA_DIAGNOSTICS = {
       loadedAt: new Date().toISOString(),
+      cacheIdentity: { appCacheMatches: cacheIdentity.appCacheMatches, before: cacheIdentity.before, beforeRender: cacheIdentity.beforeRender,
+        afterRender: { members: Array.isArray(cache.members) ? cache.members.length : String(cache.members), awards: Array.isArray(cache.awards) ? cache.awards.length : String(cache.awards) },
+        reset: window.JUVIS_APP_CACHE_DIAGNOSTICS?.lastReset || null },
       clientReady: Boolean(getSupabase?.() || window.JUVIS_SUPABASE_CLIENT),
       counts: {
         members: (cache.members || []).length,
