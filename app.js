@@ -1220,6 +1220,20 @@ async function boot() {
 
 
 
+window.JUVIS_DATA_LOADER.init({
+  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
+  getCache: () => cache,
+  canViewAttendance: () => hasPermission("attendance.view_all"),
+  canManageFegedienst: () => hasPermission("services.create"),
+  canManageServiceGroups: () => isAdmin() || hasPermission("events.manage_participants"),
+  render,
+  showMessage: msg
+});
+
+  // Supabase erst starten, wenn der gemeinsame Anwendungscache und der
+  // Datenloader verbunden sind. Nachgelagerte UI-Module blockieren den Login nicht.
+  boot();
+
   // Formulare
   window.JUVIS_MEMBER_UI.init({
     canViewList: () => hasPermission("members.view_list"),
@@ -1350,19 +1364,7 @@ window.JUVIS_ATTENDANCE_ACTIONS.init({
   showPage
 });
 
-window.JUVIS_DATA_LOADER.init({
-  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
-  getCache: () => cache,
-  canViewAttendance: () => hasPermission("attendance.view_all"),
-  canManageFegedienst: () => hasPermission("services.create"),
-  canManageServiceGroups: () => isAdmin() || hasPermission("events.manage_participants"),
-  render,
-  showMessage: msg
-});
 
-  // Supabase erst starten, wenn der gemeinsame Anwendungscache und der
-  // Datenloader verbunden sind. Nachgelagerte UI-Module blockieren den Login nicht.
-  boot();
 
 window.JUVIS_DATA_ACTIONS.init({
   getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
