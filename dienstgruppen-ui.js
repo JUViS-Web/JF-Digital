@@ -36,9 +36,22 @@
       </label>`).join("") : '<p class="muted">Keine aktiven Mitglieder vorhanden.</p>';
   }
 
+  let lastRenderSnapshot = null;
+
   function render() {
-    if (!canManage()) return;
     const cache = getCache();
+    const groups = Array.isArray(cache.serviceGroups) ? cache.serviceGroups : [];
+    lastRenderSnapshot = {
+      at: new Date().toISOString(),
+      canManage: Boolean(canManage()),
+      groupCount: groups.length,
+      activeGroupCount: groups.filter(group => group.is_active).length,
+      membershipCount: Array.isArray(cache.serviceGroupMembers) ? cache.serviceGroupMembers.length : null,
+      memberCount: Array.isArray(getMembers()) ? getMembers().length : null,
+      listExists: Boolean($("serviceGroupList")),
+      pickerExists: Boolean($("serviceGroupMemberPicker"))
+    };
+    if (!canManage()) return;
     memberCheckboxes($("serviceGroupMemberPicker"));
     const list = $("serviceGroupList");
     if (list) {
@@ -206,6 +219,7 @@
   }
 
   window.JUVIS_SERVICE_GROUPS_UI = {
-    init, load, render, bind, getEventSelection, populateEventSelection, renderEventPicker
+    init, load, render, bind, getEventSelection, populateEventSelection, renderEventPicker,
+    getDiagnosticSnapshot: () => ({ ...lastRenderSnapshot })
   };
 })();
