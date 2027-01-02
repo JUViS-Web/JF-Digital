@@ -169,7 +169,7 @@
         documents: (cache.docs || []).length
       },
       rendered: {
-        members: document.getElementById("memberList")?.querySelectorAll("[data-open-member]").length || 0,
+        members: (document.getElementById("memberList")?.querySelectorAll("[data-open-member]").length || 0) + (document.getElementById("formerMemberList")?.querySelectorAll("[data-open-member]").length || 0),
         awards: document.getElementById("awardList")?.querySelectorAll(".entry").length || 0,
         dashboardStats: document.getElementById("dashboardStats")?.querySelectorAll(".dashboard-stat").length || 0
       },
