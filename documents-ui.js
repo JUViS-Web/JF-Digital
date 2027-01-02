@@ -112,11 +112,18 @@
       [...audience.options].forEach(option => { option.hidden = !allowed.includes(option.value); });
       if (allowed.length && !allowed.includes(audience.value)) audience.value = allowed[0];
     }
-    $("openDocForm")?.addEventListener("click", openForm);
-    $("closeDocForm")?.addEventListener("click", closeForm);
-    $("cancelDocForm")?.addEventListener("click", closeForm);
-    $("docFormOverlay")?.addEventListener("click", event => { if (event.target === $("docFormOverlay")) closeForm(); });
-    document.addEventListener("keydown", event => { if (event.key === "Escape") closeForm(); });
+    const openButton = $("openDocForm");
+    const closeButton = $("closeDocForm");
+    const cancelButton = $("cancelDocForm");
+    const overlay = $("docFormOverlay");
+    if (openButton) openButton.onclick = openForm;
+    if (closeButton) closeButton.onclick = closeForm;
+    if (cancelButton) cancelButton.onclick = closeForm;
+    if (overlay) overlay.onclick = event => { if (event.target === overlay) closeForm(); };
+    if (!document.documentElement.dataset.docsEscapeBound) {
+      document.addEventListener("keydown", event => { if (event.key === "Escape") closeForm(); });
+      document.documentElement.dataset.docsEscapeBound = "true";
+    }
     form.onsubmit = async event => {
       event.preventDefault();
       if (!canUpload()) return;
