@@ -167,6 +167,4 @@
   window.setTimeout(() => window.clearInterval(timer), 15000);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, { once: true });
   else mount();
-  const observer = new MutationObserver(updatePanel);
-  observer.observe(document.documentElement, { childList: true, subtree: true });
 })();
