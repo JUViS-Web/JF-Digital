@@ -29,8 +29,19 @@
   }
 
   async function load() {
-    if (!canManage()) return;
     const status = $("lockerManagementStatus");
+    diagnostic.checkedAt = new Date().toISOString();
+    diagnostic.stages = {
+      canManage: Boolean(canManage()),
+      supabaseAvailable: Boolean(getSupabase()),
+      memberCount: Array.isArray(getMembers()) ? getMembers().length : null
+    };
+    if (!canManage()) {
+      diagnostic.errors = ["Keine Berechtigung: lockers.create oder lockers.update fehlt."];
+      if (status) status.textContent = "Keine Berechtigung zur Spindverwaltung. Bitte Administration/Berechtigungen prüfen.";
+      window.JUVIS_LOCKER_DIAGNOSTICS = { ...diagnostic };
+      return;
+    }
     if (status) status.textContent = "Spinde und Zuordnungen werden geladen …";
     const supabase = getSupabase();
     if (!supabase || typeof supabase.from !== "function") {
