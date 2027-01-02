@@ -9,6 +9,7 @@
   let escapeHtml = value => String(value ?? "");
   let guardianLinks = [];
   let directlyLinkedMember = null;
+  let resolvedUser = null;
   const diagnostic = { checkedAt: null, stages: {}, errors: [], linkedMethod: null, linkedCount: 0 };
 
   const date = value => value
@@ -16,7 +17,7 @@
     : "–";
 
   function getLinkedMembers() {
-    const user = getUser();
+    const user = getUser() || resolvedUser;
     if (!user) return [];
     const members = getMembers();
     const own = members.filter(member =>
@@ -59,6 +60,7 @@
       currentUser = authResult.data?.user || null;
       diagnostic.stages.userRecoveredFromSupabase = Boolean(currentUser?.id);
     }
+    resolvedUser = currentUser || null;
     diagnostic.stages.userAvailable = Boolean(currentUser?.id);
     diagnostic.stages.supabaseAvailable = true;
     if (!currentUser?.id) throw new Error("Kein angemeldetes Benutzerkonto verfügbar (weder App-Sitzung noch Supabase auth.getUser).");
@@ -142,7 +144,7 @@
           member_id: memberId,
           status,
           reason: status === "declined" ? reason : null,
-          responded_by: getUser()?.id,
+          responded_by: (getUser() || resolvedUser)?.id,
           responded_at: new Date().toISOString()
         }, { onConflict: "event_id,member_id" });
       if (error) throw error;
