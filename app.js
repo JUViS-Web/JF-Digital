@@ -550,6 +550,7 @@ $("navToggle").addEventListener("click", () => {
       console.error("JF DIGITAL – Ansicht konnte beim Öffnen nicht aktualisiert werden:", page, error);
       msg("Ansicht konnte nicht aktualisiert werden: " + (error?.message || String(error)));
     }
+    renderCoreDataFallback();
 
     document.querySelectorAll("#nav button[data-page]").forEach(button => {
       button.classList.toggle("active", button.dataset.page === page);
