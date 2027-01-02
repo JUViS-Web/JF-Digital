@@ -497,6 +497,15 @@ $("navToggle").addEventListener("click", () => {
 }
     
     if (page === "memberPortal") {
+      window.JUVIS_MEMBER_PORTAL_UI?.init({
+        getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
+        getUser: () => user,
+        getRole: role,
+        getMembers: () => cache.members,
+        getEvents: () => cache.events,
+        getParticipants: () => cache.eventParticipants,
+        escapeHtml: esc
+      });
       window.JUVIS_MEMBER_PORTAL_UI?.load().catch(error => msg("Mitgliederbereich konnte nicht geladen werden: " + error.message));
     }
 
