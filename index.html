@@ -263,7 +263,11 @@
     <div id="guardianAbsenceOwnList"></div>
     <p id="guardianAbsenceStatus" class="muted" aria-live="polite"></p>
   </div>
-  <div id="dashboardStats" class="dashboard-stats"></div><div class="panel home-upcoming-panel"><div class="row row-space-between"><h2>Nächste Dienste</h2><button type="button" id="dashboardOpenEvents" class="secondary">Dienstplan öffnen</button></div><div id="upcoming"></div></div><div class="panel hidden" id="dashboardLatestMessagesPanel"><h2>Neueste Nachrichten</h2><div id="dashboardLatestMessages"></div></div></section>
+  <div class="row row-space-between dashboard-heading"><div><h2>Deine Übersicht</h2><p class="muted">Dein persönliches Dashboard</p></div><button type="button" id="dashboardCustomizeButton" class="secondary">Dashboard anpassen</button></div>
+  <div class="panel hidden" id="dashboardCustomizer"><div class="row row-space-between"><div><h3>Dashboard gestalten</h3><p class="muted">Wähle die Informationsbausteine aus, die angezeigt werden sollen.</p></div><button type="button" id="dashboardCancelWidgets" class="secondary">Schließen</button></div><div id="dashboardWidgetOptions" class="dashboard-widget-options"></div><div class="row dashboard-customizer-actions"><button type="button" id="dashboardSaveWidgets">Speichern</button><button type="button" id="dashboardResetWidgets" class="secondary">Standard wiederherstellen</button></div></div>
+  <div id="dashboardStats" class="dashboard-stats"></div>
+  <div class="panel home-upcoming-panel" id="dashboardUpcomingPanel"><div class="row row-space-between"><h2>Nächste Dienste</h2><button type="button" id="dashboardOpenEvents" class="secondary">Dienstplan öffnen</button></div><div id="upcoming"></div></div>
+  <div class="panel hidden" id="dashboardLatestMessagesPanel"><h2>Neueste Nachrichten</h2><div id="dashboardLatestMessages"></div></div></section>
 <section id="memberPortal" class="page hidden">
   <div class="panel">
     <div class="row row-space-between">
@@ -1251,7 +1255,7 @@
 <script src="messages-ui.js?v=digital-forms-20261208-1"></script>
 <script src="messenger-ui.js?v=chat-realtime-client-20270101-2"></script>
 <script src="polls-ui.js?v=20261206-3"></script>
-<script src="dashboard-ui.js?v=nonblocking-dashboard-20270101-1"></script>
+<script src="dashboard-ui.js?v=personal-dashboard-builder-20270102-1"></script>
 <script src="push-ui.js?v=push-device-20261205-1"></script>
 <script src="settings-ui.js?v=birthdays-20261209-1"></script>
 <script src="calendar-subscription.js?v=20261212-1"></script>
