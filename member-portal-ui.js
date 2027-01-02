@@ -47,14 +47,35 @@
       directlyLinkedMember = null;
       const currentUser = getUser();
       if (currentUser?.id) {
-        const { data, error } = await getSupabase()
+        const client = getSupabase();
+        if (!client || typeof client.from !== "function") {
+          throw new Error("Datenbankverbindung ist noch nicht verfügbar.");
+        }
+        const { data: linked, error: linkedError } = await client
           .from("members")
           .select("*")
           .eq("auth_user_id", currentUser.id)
           .is("leave_date", null)
           .maybeSingle();
-        if (error) throw error;
-        directlyLinkedMember = data || null;
+        if (linkedError) throw linkedError;
+        directlyLinkedMember = linked || null;
+
+        // Ältere Mitgliedsdatensätze besitzen teilweise noch keine auth_user_id.
+        // In diesem Fall darf ausschließlich ein eindeutiger E-Mail-Treffer
+        // zum angemeldeten Konto als Fallback verwendet werden.
+        if (!directlyLinkedMember && currentUser.email) {
+          const { data: emailMatch, error: emailError } = await client
+            .from("members")
+            .select("*")
+            .eq("email", String(currentUser.email).trim())
+            .is("leave_date", null)
+            .maybeSingle();
+          if (emailError) throw emailError;
+          if (emailMatch &&
+              (!emailMatch.auth_user_id || String(emailMatch.auth_user_id) === String(currentUser.id))) {
+            directlyLinkedMember = emailMatch;
+          }
+        }
       }
     }
     await render();
@@ -104,7 +125,7 @@
       : "Persönliche Mitgliedsdaten und Rückmeldungen zu Veranstaltungen";
     const linked = getLinkedMembers();
     if (!linked.length) {
-      root.innerHTML = '<p class="muted">Diesem Benutzerkonto ist aktuell kein Mitglied zugeordnet. Bitte wende dich an die Administration.</p>';
+      root.innerHTML = '<div class="member-portal-empty"><strong>Kein Mitgliedskonto verknüpft</strong><p class="muted">Für dieses Benutzerkonto wurde kein passender aktiver Mitgliedsdatensatz gefunden. Bitte lasse in der Administration die Kontozuordnung prüfen.</p></div>';
       return;
     }
 
