@@ -11,6 +11,7 @@
   let lockers = [];
   let clothing = [];
   let movements = [];
+  const diagnostic = { checkedAt: null, stages: {}, errors: [] };
 
   const actionLabels = {
     assign: "Ausgabe / Spindzuordnung",
@@ -39,9 +40,11 @@
 
     // Jede Quelle wird separat abgefangen. Ein temporärer Netzwerkfehler oder
     // fehlende Leserechte auf den Verlauf dürfen die Spindliste nicht blockieren.
-    const safeQuery = async (label, query) => {
+    diagnostic.checkedAt = new Date().toISOString();
+    diagnostic.errors = [];
+    const safeQuery = async (label, build) => {
       try {
-        const result = await query;
+        const result = await build();
         if (result.error) return { data: [], error: label + ": " + result.error.message };
         return { data: result.data || [], error: null };
       } catch (error) {
@@ -49,14 +52,21 @@
       }
     };
     const [lockerResult, clothingResult, movementResult] = await Promise.all([
-      safeQuery("Spinde", supabase.from("lockers").select("*").order("locker_number", { ascending: true })),
-      safeQuery("Kleidungszuordnungen", supabase.from("clothing").select("id,item,size,member_id,locker_number,qr_code,status")),
-      safeQuery("Bewegungsverlauf", supabase.from("clothing_movements")
+      safeQuery("Spinde", () => supabase.from("lockers").select("*").order("locker_number", { ascending: true })),
+      safeQuery("Kleidungszuordnungen", () => supabase.from("clothing").select("id,item,size,member_id,locker_number,qr_code,status")),
+      safeQuery("Bewegungsverlauf", () => supabase.from("clothing_movements")
         .select("id,clothing_id,clothing_item,action,previous_member_id,new_member_id,previous_locker_number,new_locker_number,performed_by,performed_by_label,notes,created_at")
         .order("created_at", { ascending: false }).limit(80))
     ]);
 
     const errors = [lockerResult.error, clothingResult.error, movementResult.error].filter(Boolean);
+    diagnostic.stages = {
+      supabaseAvailable: true,
+      lockers: lockerResult.error ? "error" : "ok",
+      clothing: clothingResult.error ? "error" : "ok",
+      movements: movementResult.error ? "error" : "ok"
+    };
+    diagnostic.errors = errors;
     lockers = lockerResult.data;
     lockers.sort((a, b) => String(a.locker_number).localeCompare(String(b.locker_number), "de", { numeric: true }));
     clothing = clothingResult.data;
@@ -74,11 +84,8 @@
         " Kleidungsstücke · " + movements.length + " Bewegungen" +
         (errors.length ? " · Teilansicht: " + errors.join(" | ") : "");
     }
-    window.JUVIS_LOCKER_DIAGNOSTICS = {
-      checkedAt: new Date().toISOString(),
-      counts: { lockers: lockers.length, clothing: clothing.length, movements: movements.length },
-      errors
-    };
+    diagnostic.counts = { lockers: lockers.length, clothing: clothing.length, movements: movements.length };
+    window.JUVIS_LOCKER_DIAGNOSTICS = { ...diagnostic };
   }
 
   function render() {
@@ -238,5 +245,10 @@
     if (printAllButton) printAllButton.onclick = () => printLabels(lockers.filter(locker => locker.is_active));
   }
 
-  window.JUVIS_LOCKER_MANAGEMENT_UI = { init, load, render };
+  window.JUVIS_LOCKER_MANAGEMENT_UI = {
+    init, load, render,
+    getDiagnosticSnapshot: () => ({ ...diagnostic, canManage: Boolean(canManage()), counts: {
+      lockers: lockers.length, clothing: clothing.length, movements: movements.length
+    } })
+  };
 })();
