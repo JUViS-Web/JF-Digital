@@ -217,3 +217,53 @@
   #home .dashboard-stat,
   #home .dashboard-upcoming-entry { transition: none !important; }
 }
+
+
+/* Dashboard – persönlicher, rechtebasierter Widget-Konfigurator */
+#home .dashboard-heading {
+  align-items: center;
+  gap: 14px;
+  margin: 4px 0 16px;
+}
+#home .dashboard-heading h2 { margin: 0 0 3px; }
+#home .dashboard-heading p { margin: 0; }
+#home #dashboardCustomizer {
+  padding: 20px;
+  margin-bottom: 18px;
+}
+#home #dashboardCustomizer h3 { margin: 0 0 4px; }
+#home #dashboardCustomizer .row:first-child { align-items: flex-start; gap: 14px; }
+#home .dashboard-widget-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 9px;
+  margin: 16px 0;
+}
+#home .dashboard-widget-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel2);
+  cursor: pointer;
+}
+#home .dashboard-widget-option input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--brand-red);
+}
+#home .dashboard-widget-option span { display: grid; gap: 4px; min-width: 0; }
+#home .dashboard-widget-option b { font-size: 13px; }
+#home .dashboard-widget-option small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+#home .dashboard-customizer-actions { flex-wrap: wrap; gap: 9px; }
+@media (max-width: 600px) {
+  #home .dashboard-heading { align-items: stretch; flex-direction: column; }
+  #home .dashboard-heading button { width: 100%; }
+  #home #dashboardCustomizer { padding: 14px; }
+  #home #dashboardCustomizer .row:first-child { flex-direction: column; }
+}
