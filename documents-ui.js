@@ -122,7 +122,7 @@
         return;
       }
       const file = $("docFile")?.files?.[0];
-      if (!getSupabase()?.storage) {
+      if (file && !getSupabase()?.storage) {
         if (status) status.textContent = "Der Dateispeicher ist nicht verfügbar. Bitte prüfe die Supabase-Verbindung.";
         return;
       }
