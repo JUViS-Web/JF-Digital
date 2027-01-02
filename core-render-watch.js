@@ -4,134 +4,151 @@
 
   const startedAt = new Date().toISOString();
   const events = [];
-  const calls = { memberRender: 0, awardsRender: 0 };
-  const ids = new Set(["memberList", "formerMemberList", "awardList"]);
-  const nativeInnerHTML = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
-  const nativeReplaceChildren = Element.prototype.replaceChildren;
-  const nativeAppendChild = Element.prototype.appendChild;
+  const modules = {
+    dienstgruppen: { object: "JUVIS_SERVICE_GROUPS_UI", methods: ["load", "render"], selectors: ["#serviceGroupList", "#serviceGroupMemberPicker"] },
+    chat: { object: "JUVIS_MESSENGER_UI", methods: ["load"], selectors: ["#messengerConversationList", "#messengerGroupList", "#messengerMessageList"] },
+    mitteilungen: { object: "JUVIS_MESSAGES_UI", methods: ["load"], selectors: ["#messageInbox"] },
+    umfragen: { object: "JUVIS_POLLS_UI", methods: ["load"], selectors: ["#pollList", "#pollArchive"] },
+    fehlzeiten: { object: "JUVIS_ABSENCES_UI", methods: ["render"], selectors: ["#absenceSummary", "#absenceList"] },
+    bekleidung: { object: "JUVIS_CLOTHING_UI", methods: ["renderList"], selectors: ["#clothingList", "#standardClothingRequests"] }
+  };
+  const state = {};
+  Object.keys(modules).forEach(name => state[name] = { calls: {}, errors: [], lastSuccess: null });
 
-  function count(id, selector) {
-    return document.getElementById(id)?.querySelectorAll(selector).length || 0;
+  function elementState(selector) {
+    const el = document.querySelector(selector);
+    if (!el) return { exists: false, children: 0, text: "" };
+    return {
+      exists: true,
+      children: el.children?.length || 0,
+      text: (el.innerText || el.textContent || "").trim().replace(/\\s+/g, " ").slice(0, 220)
+    };
+  }
+  function count(selector) {
+    return document.querySelectorAll(selector).length;
+  }
+  function moduleSnapshot() {
+    const result = {};
+    for (const [name, config] of Object.entries(modules)) {
+      result[name] = {
+        calls: { ...state[name].calls },
+        errors: state[name].errors.slice(-5),
+        lastSuccess: state[name].lastSuccess,
+        dom: config.selectors.map(selector => ({ selector, ...elementState(selector) }))
+      };
+    }
+    return result;
   }
   function snapshot() {
+    const data = window.JUVIS_DATA_DIAGNOSTICS || {};
     return {
       time: new Date().toISOString(),
       page: document.querySelector(".page:not(.hidden)")?.id || "unbekannt",
-      members: count("memberList", "[data-open-member]"),
-      formerMembers: count("formerMemberList", "[data-open-member]"),
-      awards: count("awardList", ".entry"),
-      cache: {
-        members: window.JUVIS_DATA_LOAD_DIAGNOSTICS?.loaded?.members ?? window.JUVIS_CORE_RENDER_DIAGNOSTICS?.loaded?.members ?? null,
-        awards: window.JUVIS_DATA_LOAD_DIAGNOSTICS?.loaded?.awards ?? window.JUVIS_CORE_RENDER_DIAGNOSTICS?.loaded?.awards ?? null
+      dataLoad: {
+        loadedAt: data.loadedAt || null,
+        clientReady: data.clientReady ?? null,
+        counts: data.counts || null,
+        failures: data.failures || []
       },
-      calls: { ...calls },
-      coreRender: window.JUVIS_CORE_RENDER_DIAGNOSTICS || null,
-      dataLoad: window.JUVIS_DATA_DIAGNOSTICS || window.JUVIS_DATA_LOAD_DIAGNOSTICS || null,
+      rendered: {
+        members: count("#memberList [data-open-member], #formerMemberList [data-open-member]"),
+        awards: count("#awardList .entry"),
+        serviceGroups: count("#serviceGroupList .service-group-card"),
+        chatConversations: count("#messengerConversationList [data-chat-id]"),
+        chatGroups: count("#messengerGroupList [data-group-id]"),
+        chatMessages: count("#messengerMessageList .messenger-bubble"),
+        messages: count("#messageInbox .entry, #messageInbox article, #messageInbox [data-message-id]"),
+        polls: count("#pollList [data-poll-card]"),
+        archivedPolls: count("#pollArchive [data-poll-card]"),
+        absences: count("#absenceList .entry"),
+        clothing: count("#clothingList .entry")
+      },
+      modules: moduleSnapshot(),
       session: window.JUVIS_SESSION_DIAGNOSTICS || null,
       script: document.querySelector('script[src*="app.js"]')?.src || "nicht gefunden"
     };
   }
-  function record(operation, node) {
-    if (!node || !ids.has(node.id)) return;
-    events.push({
-      time: new Date().toISOString(),
-      target: node.id,
-      operation,
-      children: node.children?.length ?? null,
-      text: (node.textContent || "").trim().slice(0, 100),
-      stack: new Error().stack?.split("\n").slice(2, 8).join("\n") || ""
-    });
-    if (events.length > 40) events.shift();
-    updatePanel();
+  function record(name, method, operation, detail) {
+    events.push({ time: new Date().toISOString(), module: name, method, operation, detail: String(detail || "").slice(0, 500) });
+    if (events.length > 80) events.shift();
   }
-
-  if (nativeInnerHTML?.set) {
-    Object.defineProperty(Element.prototype, "innerHTML", {
-      configurable: nativeInnerHTML.configurable,
-      enumerable: nativeInnerHTML.enumerable,
-      get: nativeInnerHTML.get,
-      set(value) {
-        nativeInnerHTML.set.call(this, value);
-        record("innerHTML gesetzt", this);
-      }
-    });
-  }
-  if (nativeReplaceChildren) {
-    Element.prototype.replaceChildren = function (...nodes) {
-      const result = nativeReplaceChildren.apply(this, nodes);
-      record("replaceChildren", this);
-      return result;
-    };
-  }
-  if (nativeAppendChild) {
-    Element.prototype.appendChild = function (node) {
-      const result = nativeAppendChild.call(this, node);
-      record("appendChild", this);
-      return result;
-    };
-  }
-
-  function wrapRender(object, key, counter) {
-    if (!object || typeof object[key] !== "function" || object[key].__coreWatchWrapped) return;
-    const original = object[key];
-    const wrapped = function (...args) {
-      calls[counter]++;
-      events.push({
-        time: new Date().toISOString(),
-        target: key,
-        operation: "Renderfunktion aufgerufen",
-        children: null,
-        text: "Argumente: " + args.map(value => Array.isArray(value) ? "Array(" + value.length + ")" : typeof value).join(", "),
-        stack: new Error().stack?.split("\n").slice(2, 7).join("\n") || ""
-      });
-      if (events.length > 40) events.shift();
-      return original.apply(this, args);
-    };
-    wrapped.__coreWatchWrapped = true;
-    object[key] = wrapped;
-  }
-
   function installWrappers() {
-    wrapRender(window.JUVIS_MEMBER_UI, "renderMemberLists", "memberRender");
-    wrapRender(window.JUVIS_AWARDS_UI, "render", "awardsRender");
+    for (const [name, config] of Object.entries(modules)) {
+      const object = window[config.object];
+      if (!object) continue;
+      for (const method of config.methods) {
+        const original = object[method];
+        if (typeof original !== "function" || original.__coreWatchWrapped) continue;
+        const wrapped = function (...args) {
+          state[name].calls[method] = (state[name].calls[method] || 0) + 1;
+          record(name, method, "aufgerufen");
+          let result;
+          try {
+            result = original.apply(this, args);
+          } catch (error) {
+            state[name].errors.push({ method, message: error?.message || String(error), time: new Date().toISOString() });
+            record(name, method, "synchroner Fehler", error?.stack || error);
+            updatePanel();
+            throw error;
+          }
+          if (result && typeof result.then === "function") {
+            return result.then(value => {
+              state[name].lastSuccess = new Date().toISOString();
+              record(name, method, "erfolgreich");
+              updatePanel();
+              return value;
+            }).catch(error => {
+              state[name].errors.push({ method, message: error?.message || String(error), time: new Date().toISOString() });
+              if (state[name].errors.length > 10) state[name].errors.shift();
+              record(name, method, "asynchroner Fehler", error?.stack || error);
+              updatePanel();
+              throw error;
+            });
+          }
+          state[name].lastSuccess = new Date().toISOString();
+          record(name, method, "erfolgreich");
+          updatePanel();
+          return result;
+        };
+        wrapped.__coreWatchWrapped = true;
+        object[method] = wrapped;
+      }
+    }
   }
 
   let panel, output;
+  function report() {
+    return JSON.stringify({
+      diagnostic: "JF DIGITAL module-load-render-watch v2",
+      startedAt,
+      current: snapshot(),
+      recentEvents: events.slice(-50)
+    }, null, 2);
+  }
   function updatePanel() {
     if (!output) return;
     const data = snapshot();
     output.textContent =
-      "Ansicht: " + data.page + "\n" +
-      "Mitglieder sichtbar: " + data.members + " | Ehemalige: " + data.formerMembers + "\n" +
-      "Auszeichnungen sichtbar: " + data.awards + "\n" +
-      "Renderaufrufe: Mitglieder " + calls.memberRender + " | Auszeichnungen " + calls.awardsRender + "\n" +
-      "Geladen laut Diagnose: Mitglieder " + data.cache.members + " | Auszeichnungen " + data.cache.awards + "\n" +
-      "Letzte DOM-Änderung: " + (events.length ? events[events.length - 1].target + " – " + events[events.length - 1].operation : "noch keine erfasst");
+      "Ansicht: " + data.page + "\\n" +
+      "Dienstgruppen: " + data.rendered.serviceGroups + " | Chat: " + data.rendered.chatConversations + " | Mitteilungen: " + data.rendered.messages + "\\n" +
+      "Umfragen: " + data.rendered.polls + " | Fehlzeiten: " + data.rendered.absences + " | Bekleidung: " + data.rendered.clothing + "\\n" +
+      "Letzte Datenladung: " + (data.dataLoad.loadedAt || "noch keine") + "\\n" +
+      "Fehler erfasst: " + Object.values(data.modules).reduce((sum, item) => sum + item.errors.length, 0);
   }
-
-  function report() {
-    return JSON.stringify({
-      diagnostic: "JF DIGITAL core-render-watch v1",
-      startedAt,
-      current: snapshot(),
-      recentChanges: events.slice(-25)
-    }, null, 2);
-  }
-
   function mount() {
     if (panel || !document.body) return;
     panel = document.createElement("section");
     panel.id = "juvisCoreRenderWatch";
-    panel.style.cssText = "position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;width:min(390px,calc(100vw - 24px));padding:12px;border:1px solid #9aa4b2;border-radius:14px;background:Canvas;color:CanvasText;box-shadow:0 8px 32px #0003;font:12px/1.45 system-ui;display:none";
+    panel.style.cssText = "position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;width:min(410px,calc(100vw - 24px));padding:12px;border:1px solid #9aa4b2;border-radius:14px;background:Canvas;color:CanvasText;box-shadow:0 8px 32px #0003;font:12px/1.45 system-ui;display:none";
     const heading = document.createElement("strong");
-    heading.textContent = "JF DIGITAL – Renderdiagnose";
+    heading.textContent = "JF DIGITAL – Moduld diagnose";
     const close = document.createElement("button");
     close.type = "button";
     close.textContent = "Schließen";
     close.style.cssText = "float:right;padding:4px 8px";
     close.onclick = () => { panel.style.display = "none"; };
     output = document.createElement("pre");
-    output.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;margin:10px 0";
+    output.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;max-height:190px;overflow:auto;margin:10px 0";
     const copy = document.createElement("button");
     copy.type = "button";
     copy.textContent = "Diagnose kopieren";
@@ -151,7 +168,6 @@
     refresh.onclick = updatePanel;
     panel.append(heading, close, output, copy, refresh);
     document.body.append(panel);
-
     const trigger = document.createElement("button");
     trigger.type = "button";
     trigger.id = "juvisCoreRenderWatchToggle";
@@ -162,10 +178,10 @@
     updatePanel();
   }
 
-  window.JUVIS_CORE_RENDER_WATCH = { snapshot, report, events, calls, update: updatePanel };
+  window.JUVIS_CORE_RENDER_WATCH = { snapshot, report, events, modules: state, update: updatePanel };
   installWrappers();
-  const timer = window.setInterval(installWrappers, 500);
-  window.setTimeout(() => window.clearInterval(timer), 15000);
+  const timer = window.setInterval(installWrappers, 250);
+  window.setTimeout(() => window.clearInterval(timer), 30000);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, { once: true });
   else mount();
 })();
