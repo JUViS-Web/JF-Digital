@@ -1360,6 +1360,10 @@ window.JUVIS_DATA_LOADER.init({
   showMessage: msg
 });
 
+  // Supabase erst starten, wenn der gemeinsame Anwendungscache und der
+  // Datenloader verbunden sind. Nachgelagerte UI-Module blockieren den Login nicht.
+  boot();
+
 window.JUVIS_DATA_ACTIONS.init({
   getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUserId: () => user?.id,
@@ -1545,6 +1549,4 @@ window.JUVIS_CLOTHING_UI.init({
 
   window.setupClothingSizes();
 
-  // Erst jetzt starten: Cache, Datenloader und alle UI-Module sind bereit.
-  boot();
 })();
