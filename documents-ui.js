@@ -182,7 +182,19 @@
       cachedDocuments: Array.isArray(getDocuments()) ? getDocuments().length : null
     };
     diagnostic.errors = [];
-    const storage = getSupabase()?.storage;
+    const client = getSupabase();
+    if (client && typeof client.from === "function") {
+      try {
+        const result = await client.from("documents").select("*", { count: "exact", head: true });
+        diagnostic.stages.documentsTableQuery = result.error ? "error" : "ok";
+        diagnostic.tableCount = result.count ?? null;
+        if (result.error) diagnostic.errors.push({ stage: "documents_table", message: result.error.message });
+      } catch (error) {
+        diagnostic.stages.documentsTableQuery = "error";
+        diagnostic.errors.push({ stage: "documents_table", message: error?.message || String(error) });
+      }
+    } else diagnostic.stages.documentsTableQuery = "no_client";
+    const storage = client?.storage;
     if (storage) {
       try {
         const result = await storage.from(bucketName).list("", { limit: 1 });
