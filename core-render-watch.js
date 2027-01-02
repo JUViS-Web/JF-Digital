@@ -65,6 +65,7 @@
           debug: typeof object?.getDiagnosticSnapshot === "function" ? object.getDiagnosticSnapshot() : null
         }];
       })),
+      moduleInitialization: window.JUVIS_MODULE_INIT_DIAGNOSTICS || null,
       pageAccess: {
         pages: window.JUVIS_PAGE_ACCESS_DIAGNOSTICS?.pages?.() || null,
         lastAttempt: window.JUVIS_PAGE_ACCESS_DIAGNOSTICS?.lastAttempt || null
