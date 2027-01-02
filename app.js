@@ -339,6 +339,14 @@ $("navToggle").addEventListener("click", () => {
     return Boolean(rules[page]);
   }
 
+  window.JUVIS_PAGE_ACCESS_DIAGNOSTICS = {
+    checkedAt: null,
+    lastAttempt: null,
+    pages: () => Object.fromEntries(
+      ["serviceGroups","messenger","messages","polls","absences","clothing"].map(page => [page, canAccessPage(page)])
+    )
+  };
+
   function updateRoleNavigation() {
     document.querySelectorAll("#nav button[data-page]").forEach(button => {
       const page = button.dataset.page;
@@ -471,6 +479,12 @@ $("navToggle").addEventListener("click", () => {
     bar.append(more);
   }
   function showPage(page) {
+    window.JUVIS_PAGE_ACCESS_DIAGNOSTICS.lastAttempt = {
+      page,
+      allowed: canAccessPage(page),
+      at: new Date().toISOString()
+    };
+    window.JUVIS_PAGE_ACCESS_DIAGNOSTICS.checkedAt = new Date().toISOString();
     if (page !== "scanner") window.JUVIS_SCANNER_UI?.stopCamera?.();
     if (!canAccessPage(page)) {
       msg("Du hast keine Berechtigung für diesen Bereich.");
