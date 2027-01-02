@@ -78,10 +78,20 @@
     };
   }
 
+  let lastRenderSnapshot = null;
+
   function renderList() {
+    const source = getClothing();
     const target = $("clothingList");
+    lastRenderSnapshot = {
+      at: new Date().toISOString(),
+      clothingIsArray: Array.isArray(source),
+      clothingCount: Array.isArray(source) ? source.length : null,
+      memberCount: Array.isArray(getMembers()) ? getMembers().length : null,
+      targetExists: Boolean(target)
+    };
     if (!target) return;
-    target.innerHTML = getClothing().map(item => {
+    target.innerHTML = source.map(item => {
       const member = getMembers().find(
         entry => entry.id === item.member_id
       );
@@ -350,5 +360,8 @@
     if (printButton) printButton.onclick = printOverview;
   }
 
-  window.JUVIS_CLOTHING_UI = { init, updateMemberSelect, renderList };
+  window.JUVIS_CLOTHING_UI = {
+    init, updateMemberSelect, renderList,
+    getDiagnosticSnapshot: () => ({ ...lastRenderSnapshot })
+  };
 })();
