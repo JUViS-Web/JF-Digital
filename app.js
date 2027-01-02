@@ -501,7 +501,10 @@ $("navToggle").addEventListener("click", () => {
     }
 
     if (page === "messages") {
-      window.JUVIS_MESSAGES_UI?.load();
+      window.JUVIS_MESSAGES_UI?.load().catch(error => {
+        console.error("Mitteilungen konnten nicht geladen werden:", error);
+        msg("Mitteilungen konnten nicht geladen werden: " + (error?.message || String(error)));
+      });
     }
 
     if (page === "messenger") {
@@ -509,7 +512,10 @@ $("navToggle").addEventListener("click", () => {
     }
 
     if (page === "polls") {
-      window.JUVIS_POLLS_UI?.load();
+      window.JUVIS_POLLS_UI?.load().catch(error => {
+        console.error("Umfragen konnten nicht geladen werden:", error);
+        msg("Umfragen konnten nicht geladen werden: " + (error?.message || String(error)));
+      });
     }
 
     if (page === "pager") {
@@ -1001,6 +1007,7 @@ const allowedPages = [
   "settings",
   "messages",
   "messenger",
+  "polls",
   "members",
   "events",
   "serviceGroups",
@@ -1234,6 +1241,62 @@ async function boot() {
 
 
 
+  // Kritische Seitenmodule werden vor dem asynchronen Login-/Datenstart
+  // initialisiert. Ein Fehler in einem nachgelagerten Formularmodul darf
+  // diese Bereiche nicht uninitialisiert lassen.
+  window.JUVIS_MODULE_INIT_DIAGNOSTICS = window.JUVIS_MODULE_INIT_DIAGNOSTICS || {};
+  function initializeCriticalModule(name, callback) {
+    try {
+      callback();
+      window.JUVIS_MODULE_INIT_DIAGNOSTICS[name] = { initialized: true, at: new Date().toISOString(), error: null };
+    } catch (error) {
+      window.JUVIS_MODULE_INIT_DIAGNOSTICS[name] = { initialized: false, at: new Date().toISOString(), error: error?.stack || error?.message || String(error) };
+      console.error("JF DIGITAL – Modulinitialisierung fehlgeschlagen:", name, error);
+    }
+  }
+
+  initializeCriticalModule("dienstgruppen", () => {
+    window.JUVIS_SERVICE_GROUPS_UI.init({
+      getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
+      getMembers: () => cache.members, getCache: () => cache,
+      canManage: () => isAdmin() || hasPermission("events.manage_participants"),
+      showMessage: msg, reload: load
+    });
+    window.JUVIS_SERVICE_GROUPS_UI.bind();
+  });
+  initializeCriticalModule("umfragen", () => window.JUVIS_POLLS_UI.init({
+    getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
+    getUser: () => user, getProfile: () => profile, getRole: role,
+    canCreate: () => hasPermission("polls.create"),
+    canManage: () => hasPermission("polls.manage"),
+    canViewResults: () => hasPermission("polls.view_results")
+  }));
+  initializeCriticalModule("mitteilungen", () => {
+    window.JUVIS_MESSAGE_FORMS_UI.init({
+      getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
+      getUser: () => user, getRole: role,
+      canManage: () => ["admin","jf_wart","jf_stellvertreter","betreuer","leader","jugendsprecher","stv_jugendsprecher"].includes(role())
+    });
+    window.JUVIS_MESSAGES_UI.init({
+      getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
+      getUser: () => user, getRole: role,
+      canSend: () => hasPermission("messages.send_members") || hasPermission("messages.send_groups"),
+      canSendBroad: () => hasPermission("messages.send_groups")
+    });
+  });
+  initializeCriticalModule("chat", () => window.JUVIS_MESSENGER_UI.init({
+    getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
+    getUser: () => user, getRole: role
+  }));
+  initializeCriticalModule("bekleidung", () => window.JUVIS_CLOTHING_UI.init({
+    getMembers: () => cache.members, getClothing: () => cache.clothing,
+    getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
+    getUserId: () => user?.id,
+    canManage: () => hasPermission("clothing.assign"),
+    escapeHtml: esc, formObject: formObj, makeRemoveButton: removeButton,
+    showMessage: msg, reload: load
+  }));
+
 window.JUVIS_DATA_LOADER.init({
   getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getCache: () => cache,
@@ -1393,16 +1456,6 @@ window.JUVIS_DATA_ACTIONS.init({
   escapeHtml: esc
 });
 
-window.JUVIS_SERVICE_GROUPS_UI.init({
-  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
-  getMembers: () => cache.members,
-  getCache: () => cache,
-  canManage: () => isAdmin() || hasPermission("events.manage_participants"),
-  showMessage: msg,
-  reload: load
-});
-window.JUVIS_SERVICE_GROUPS_UI.bind();
-
 window.JUVIS_EVENT_ACTIONS.init({
   getEvents: () => cache.events,
   canManage: () => hasPermission("events.update"),
@@ -1427,37 +1480,6 @@ window.JUVIS_MEMBER_PORTAL_UI.init({
   getEvents: () => cache.events,
   getParticipants: () => cache.eventParticipants,
   escapeHtml: esc
-});
-
-window.JUVIS_POLLS_UI.init({
-  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
-  getUser: () => user,
-  getProfile: () => profile,
-  getRole: role,
-  canCreate: () => hasPermission("polls.create"),
-  canManage: () => hasPermission("polls.manage"),
-  canViewResults: () => hasPermission("polls.view_results")
-});
-
-window.JUVIS_MESSAGE_FORMS_UI.init({
-  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
-  getUser: () => user,
-  getRole: role,
-  canManage: () => ["admin","jf_wart","jf_stellvertreter","betreuer","leader","jugendsprecher","stv_jugendsprecher"].includes(role())
-});
-
-window.JUVIS_MESSAGES_UI.init({
-  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
-  getUser: () => user,
-  getRole: role,
-  canSend: () => hasPermission("messages.send_members") || hasPermission("messages.send_groups"),
-  canSendBroad: () => hasPermission("messages.send_groups")
-});
-
-window.JUVIS_MESSENGER_UI.init({
-  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
-  getUser: () => user,
-  getRole: role
 });
 
 window.JUVIS_DASHBOARD_UI.init({
@@ -1550,19 +1572,6 @@ window.JUVIS_DOCUMENTS_UI.init({
     if (["jugendsprecher","stv_jugendsprecher"].includes(role())) return ["members"];
     return [];
   }
-});
-
-window.JUVIS_CLOTHING_UI.init({
-  getMembers: () => cache.members,
-  getClothing: () => cache.clothing,
-  getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
-  getUserId: () => user?.id,
-  canManage: () => hasPermission("clothing.assign"),
-  escapeHtml: esc,
-  formObject: formObj,
-  makeRemoveButton: removeButton,
-  showMessage: msg,
-  reload: load
 });
 
   window.setupClothingSizes();
