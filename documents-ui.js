@@ -9,6 +9,7 @@
   let getAllowedAudiences = () => ["staff"];
   const bucketName = "jf-documents";
   let objectUrls = [];
+  const diagnostic = { checkedAt: null, stages: {}, errors: [] };
 
   function openForm() {
     if (!canUpload()) return;
@@ -53,9 +54,15 @@
     if (!target) return;
     objectUrls.forEach(url => URL.revokeObjectURL(url));
     objectUrls = [];
+    diagnostic.checkedAt = new Date().toISOString();
+    diagnostic.stages = { targetExists: true, cacheDocuments: Array.isArray(getDocuments()) ? "array" : typeof getDocuments() };
+    diagnostic.errors = [];
     const docs = Array.isArray(getDocuments()) ? getDocuments().filter(Boolean) : [];
     if (!docs.length) {
       target.innerHTML = '<p class="muted">Noch keine Dokumente oder Links vorhanden. Über „Eintrag erstellen“ kannst du den ersten Eintrag hinzufügen.</p>';
+      diagnostic.count = 0;
+      diagnostic.stages.render = "empty";
+      window.JUVIS_DOCUMENTS_DIAGNOSTICS = { ...diagnostic };
       return;
     }
     const rows = await Promise.all(docs.map(async doc => {
@@ -73,11 +80,10 @@
         '</small><div class="docs-entry-link">' + link + '</div></div>' + makeRemoveButton("documents", doc.id) + '</article>';
     }));
     target.innerHTML = rows.join("");
-    window.JUVIS_DOCUMENTS_DIAGNOSTICS = {
-      checkedAt: new Date().toISOString(),
-      count: docs.length,
-      unavailable: rows.filter(row => row.includes("Datei derzeit nicht verfügbar")).length
-    };
+    diagnostic.count = docs.length;
+    diagnostic.unavailable = rows.filter(row => row.includes("Datei derzeit nicht verfügbar")).length;
+    diagnostic.stages.render = "ok";
+    window.JUVIS_DOCUMENTS_DIAGNOSTICS = { ...diagnostic };
   }
 
   async function uploadFile(file) {
@@ -167,5 +173,35 @@
     getAllowedAudiences = options.getAllowedAudiences || getAllowedAudiences;
     bindForm();
   }
-  window.JUVIS_DOCUMENTS_UI = { init, render };
+  async function diagnose() {
+    diagnostic.checkedAt = new Date().toISOString();
+    diagnostic.stages = {
+      canUpload: Boolean(canUpload()),
+      supabaseAvailable: Boolean(getSupabase()),
+      storageAvailable: Boolean(getSupabase()?.storage),
+      cachedDocuments: Array.isArray(getDocuments()) ? getDocuments().length : null
+    };
+    diagnostic.errors = [];
+    const storage = getSupabase()?.storage;
+    if (storage) {
+      try {
+        const result = await storage.from(bucketName).list("", { limit: 1 });
+        diagnostic.stages.storageBucket = result.error ? "error" : "ok";
+        if (result.error) diagnostic.errors.push({ stage: "storage_bucket", message: result.error.message });
+      } catch (error) {
+        diagnostic.stages.storageBucket = "error";
+        diagnostic.errors.push({ stage: "storage_bucket", message: error?.message || String(error) });
+      }
+    } else diagnostic.stages.storageBucket = "unavailable";
+    try {
+      await render();
+      diagnostic.stages.render = "ok";
+    } catch (error) {
+      diagnostic.stages.render = "error";
+      diagnostic.errors.push({ stage: "render", message: error?.message || String(error) });
+    }
+    window.JUVIS_DOCUMENTS_DIAGNOSTICS = { ...diagnostic };
+    return window.JUVIS_DOCUMENTS_DIAGNOSTICS;
+  }
+  window.JUVIS_DOCUMENTS_UI = { init, render, diagnose, getDiagnosticSnapshot: () => ({ ...diagnostic }) };
 })();
