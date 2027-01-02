@@ -172,6 +172,9 @@
         awards: (cache.awards || []).length,
         participants: (cache.eventParticipants || []).length,
         clothing: (cache.clothing || []).length,
+        serviceGroups: (cache.serviceGroups || []).length,
+        serviceGroupMembers: (cache.serviceGroupMembers || []).length,
+        attendance: (cache.attendance || []).length,
         documents: (cache.docs || []).length
       },
       rendered: {
