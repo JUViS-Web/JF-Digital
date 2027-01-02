@@ -10,7 +10,10 @@
     mitteilungen: { object: "JUVIS_MESSAGES_UI", methods: ["load"], selectors: ["#messageInbox"] },
     umfragen: { object: "JUVIS_POLLS_UI", methods: ["load"], selectors: ["#pollList", "#pollArchive"] },
     fehlzeiten: { object: "JUVIS_ABSENCES_UI", methods: ["render"], selectors: ["#absenceSummary", "#absenceList"] },
-    bekleidung: { object: "JUVIS_CLOTHING_UI", methods: ["renderList"], selectors: ["#clothingList", "#standardClothingRequests"] }
+    bekleidung: { object: "JUVIS_CLOTHING_UI", methods: ["renderList"], selectors: ["#clothingList", "#standardClothingRequests"] },
+    spindverwaltung: { object: "JUVIS_LOCKER_MANAGEMENT_UI", methods: ["load", "render"], selectors: ["#lockerList", "#lockerManagementStatus"] },
+    dokumente: { object: "JUVIS_DOCUMENTS_UI", methods: ["render"], selectors: ["#docList", "#docFormStatus"] },
+    meinBereich: { object: "JUVIS_MEMBER_PORTAL_UI", methods: ["load", "render"], selectors: ["#memberPortalContent", "#memberPortalStatus"] }
   };
   const state = {};
   Object.keys(modules).forEach(name => state[name] = { calls: {}, errors: [], lastSuccess: null });
@@ -65,6 +68,11 @@
           debug: typeof object?.getDiagnosticSnapshot === "function" ? object.getDiagnosticSnapshot() : null
         }];
       })),
+      targetedDiagnostics: {
+        spindverwaltung: window.JUVIS_LOCKER_MANAGEMENT_UI?.getDiagnosticSnapshot?.() || window.JUVIS_LOCKER_DIAGNOSTICS || null,
+        dokumente: window.JUVIS_DOCUMENTS_UI?.getDiagnosticSnapshot?.() || window.JUVIS_DOCUMENTS_DIAGNOSTICS || null,
+        meinBereich: window.JUVIS_MEMBER_PORTAL_UI?.getDiagnosticSnapshot?.() || null
+      },
       moduleInitialization: window.JUVIS_MODULE_INIT_DIAGNOSTICS || null,
       pageAccess: {
         pages: window.JUVIS_PAGE_ACCESS_DIAGNOSTICS?.pages?.() || null,
@@ -142,6 +150,7 @@
       diagnostic: "JF DIGITAL module-load-render-watch v2",
       startedAt,
       current: snapshot(),
+      targetedRun: window.JUVIS_TARGETED_DIAGNOSTIC_RUN || null,
       recentEvents: events.slice(-50)
     }, null, 2);
   }
@@ -153,7 +162,8 @@
       "Dienstgruppen: " + data.rendered.serviceGroups + " | Chat: " + data.rendered.chatConversations + " | Mitteilungen: " + data.rendered.messages + "\n" +
       "Umfragen: " + data.rendered.polls + " | Fehlzeiten: " + data.rendered.absences + " | Bekleidung: " + data.rendered.clothing + "\n" +
       "Letzte Datenladung: " + (data.dataLoad.loadedAt || "noch keine") + "\n" +
-      "Fehler erfasst: " + Object.values(data.modules).reduce((sum, item) => sum + item.errors.length, 0);
+      "Fehler erfasst: " + Object.values(data.modules).reduce((sum, item) => sum + item.errors.length, 0) + "\\n" +
+      "Bereichsdiagnose: Spindverwaltung / Dokumente / Mein Bereich";
   }
   function mount() {
     if (panel || !document.body) return;
@@ -181,12 +191,34 @@
         copy.textContent = "Text markieren und kopieren";
       }
     };
+    const runTargeted = document.createElement("button");
+    runTargeted.type = "button";
+    runTargeted.textContent = "Bereichsdiagnose starten";
+    runTargeted.style.cssText = "margin:8px 8px 0 0";
+    runTargeted.onclick = async () => {
+      runTargeted.disabled = true;
+      runTargeted.textContent = "Prüfe Bereiche …";
+      const jobs = [
+        ["Spindverwaltung", () => window.JUVIS_LOCKER_MANAGEMENT_UI?.load?.()],
+        ["Dokumente & Links", () => window.JUVIS_DOCUMENTS_UI?.diagnose?.()],
+        ["Mein Bereich", () => window.JUVIS_MEMBER_PORTAL_UI?.load?.()]
+      ];
+      const results = await Promise.all(jobs.map(async ([name, run]) => {
+        try { await run(); return { name, result: "ok" }; }
+        catch (error) { return { name, result: "error", message: error?.message || String(error) }; }
+      }));
+      window.JUVIS_TARGETED_DIAGNOSTIC_RUN = { time: new Date().toISOString(), results };
+      updatePanel();
+      output.textContent = report();
+      runTargeted.disabled = false;
+      runTargeted.textContent = "Bereichsdiagnose erneut starten";
+    };
     const refresh = document.createElement("button");
     refresh.type = "button";
     refresh.textContent = "Aktualisieren";
     refresh.style.marginLeft = "8px";
     refresh.onclick = updatePanel;
-    panel.append(heading, close, output, copy, refresh);
+    panel.append(heading, close, output, runTargeted, copy, refresh);
     document.body.append(panel);
     const trigger = document.createElement("button");
     trigger.type = "button";
