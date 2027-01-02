@@ -584,6 +584,66 @@ function renderFegedienst() {
   window.JUVIS_FEGEDIENST_UI.render(cache, esc, hasPermission("services.create"));
 }
 
+  function renderCoreDataFallback() {
+    // Letzte Schutzebene: Die zentral geladenen Stammdaten dürfen nicht
+    // unsichtbar bleiben, nur weil ein einzelnes UI-Modul nicht rendert.
+    const memberList = $("memberList");
+    const awardList = $("awardList");
+
+    if (memberList && Array.isArray(cache.members) && cache.members.length &&
+        memberList.querySelectorAll("[data-open-member]").length === 0) {
+      const query = String($("memberSearch")?.value || "").trim().toLocaleLowerCase("de");
+      const active = cache.members.filter(member =>
+        member && (member.leave_date == null || String(member.leave_date).trim() === "")
+      ).filter(member =>
+        `${member.first_name || ""} ${member.last_name || ""}`.toLocaleLowerCase("de").includes(query)
+      );
+      memberList.innerHTML = active.map(member => `
+        <button type="button" class="member-card" data-open-member="${esc(member.id)}">
+          <span class="member-card-icon">♙</span>
+          <span class="member-card-info">
+            <strong>${esc(member.first_name)} ${esc(member.last_name)}</strong>
+            <small>Aktives Mitglied · Spind ${esc(member.locker_number || "–")}</small>
+          </span>
+          <span class="member-card-arrow" aria-hidden="true">›</span>
+        </button>
+      `).join("") || '<p class="muted">Keine aktiven Mitglieder gefunden.</p>';
+      window.JUVIS_MEMBER_UI?.bindMemberCardButtons?.();
+      console.error("JF DIGITAL: Mitglieder wurden durch den zentralen Render-Fallback dargestellt.");
+    }
+
+    if (awardList && Array.isArray(cache.awards) && cache.awards.length &&
+        awardList.querySelectorAll(".entry").length === 0) {
+      awardList.innerHTML = cache.awards.filter(Boolean).map(award => {
+        const member = (cache.members || []).find(item => String(item.id) === String(award.member_id));
+        return `
+          <div class="entry">
+            <div class="icon">★</div>
+            <div class="grow">
+              <b>${esc(award.title || "Auszeichnung")}</b>
+              <small>
+                Mitglied: ${member ? esc((member.first_name || "") + " " + (member.last_name || "")) : "Unbekannt"}<br>
+                Datum: ${award.awarded_on ? new Date(award.awarded_on + "T00:00:00").toLocaleDateString("de-DE") : "–"}
+                ${award.notes ? "<br>Notiz: " + esc(award.notes) : ""}
+              </small>
+            </div>
+            ${removeButton("member_awards", award.id)}
+          </div>
+        `;
+      }).join("");
+      console.error("JF DIGITAL: Auszeichnungen wurden durch den zentralen Render-Fallback dargestellt.");
+    }
+
+    window.JUVIS_CORE_RENDER_DIAGNOSTICS = {
+      memberData: Array.isArray(cache.members) ? cache.members.length : "not-array",
+      memberDom: memberList?.querySelectorAll("[data-open-member]").length || 0,
+      awardData: Array.isArray(cache.awards) ? cache.awards.length : "not-array",
+      awardDom: awardList?.querySelectorAll(".entry").length || 0,
+      memberUiAvailable: typeof window.JUVIS_MEMBER_UI?.renderMemberLists === "function",
+      awardsUiAvailable: typeof window.JUVIS_AWARDS_UI?.render === "function"
+    };
+  }
+
   function render() {
     const safe = (label, callback) => {
       try {
@@ -625,6 +685,7 @@ function renderFegedienst() {
     safe("Löschfunktionen", bindDeleteButtons);
     safe("Dienstplanaktionen", () => window.JUVIS_EVENT_ACTIONS.bindEditButtons());
     safe("Fegedienst", renderFegedienst);
+    renderCoreDataFallback();
   }
 
   let calendarMode = "week";
