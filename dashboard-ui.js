@@ -101,9 +101,24 @@ async function render(){
  }catch(error){console.error("Dashboard:",error);const root=$("dashboardStats");if(root)root.innerHTML='<p class="muted">Dashboard-Daten konnten nicht vollständig geladen werden: '+esc(error.message)+'</p>';}
  finally{loading=false;}
 }
+function toggleCustomizer(){
+ const panel=$("dashboardCustomizer");
+ if(!panel)return;
+ const opening=panel.classList.contains("hidden");
+ panel.classList.toggle("hidden",!opening);
+ if(opening)renderCustomizer();
+}
+// Der Öffnen-Handler wird direkt auf Dokumentebene registriert. Dadurch bleibt
+// der Button auch dann bedienbar, wenn die spätere App-Modulinitialisierung
+// durch einen Fehler in einem anderen Modul unterbrochen wird.
+document.addEventListener("click",event=>{
+ const trigger=event.target?.closest?.("#dashboardCustomizeButton");
+ if(!trigger)return;
+ event.preventDefault();
+ toggleCustomizer();
+});
 function bind(){
- const open=$("dashboardCustomizeButton"),panel=$("dashboardCustomizer"),save=$("dashboardSaveWidgets"),reset=$("dashboardResetWidgets"),close=$("dashboardCancelWidgets");
- open?.addEventListener("click",()=>{panel?.classList.toggle("hidden");renderCustomizer();});
+ const panel=$("dashboardCustomizer"),save=$("dashboardSaveWidgets"),reset=$("dashboardResetWidgets"),close=$("dashboardCancelWidgets");
  close?.addEventListener("click",()=>panel?.classList.add("hidden"));
  $("dashboardWidgetOptions")?.addEventListener("change",e=>{const input=e.target.closest("[data-dashboard-widget]");if(!input)return;const id=input.dataset.dashboardWidget;selected=input.checked?[...new Set([...selected,id])]:selected.filter(x=>x!==id);});
  save?.addEventListener("click",async()=>{
