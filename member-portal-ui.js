@@ -9,6 +9,7 @@
   let escapeHtml = value => String(value ?? "");
   let guardianLinks = [];
   let directlyLinkedMember = null;
+  const diagnostic = { checkedAt: null, stages: {}, errors: [], linkedMethod: null, linkedCount: 0 };
 
   const date = value => value
     ? new Date(value).toLocaleDateString("de-DE")
@@ -35,13 +36,31 @@
   }
 
   async function load() {
+    diagnostic.checkedAt = new Date().toISOString();
+    diagnostic.stages = {};
+    diagnostic.errors = [];
+    diagnostic.linkedMethod = null;
+    diagnostic.linkedCount = 0;
+    const client = getSupabase();
+    const currentUser = getUser();
+    diagnostic.stages = {
+      userAvailable: Boolean(currentUser?.id),
+      supabaseAvailable: Boolean(client && typeof client.from === "function"),
+      role: getRole() || "unbekannt",
+      cachedMembers: Array.isArray(getMembers()) ? getMembers().length : null
+    };
+    if (!currentUser?.id) throw new Error("Kein angemeldetes Benutzerkonto verfügbar.");
+    if (!client || typeof client.from !== "function") throw new Error("Supabase-Client ist nicht verfügbar.");
     if (getRole() === "erziehungsberechtigte") {
       const { data, error } = await getSupabase()
         .from("guardian_member_links")
         .select("member_id,relationship_label")
         .eq("guardian_user_id", getUser()?.id);
-      if (error) throw error;
+      diagnostic.stages.guardianLinksQuery = error ? "error" : "ok";
+      if (error) { diagnostic.errors.push({ stage: "guardian_member_links", message: error.message }); throw error; }
       guardianLinks = data || [];
+      diagnostic.linkedCount = guardianLinks.length;
+      diagnostic.linkedMethod = "guardian_member_links";
     } else {
       guardianLinks = [];
       directlyLinkedMember = null;
@@ -57,8 +76,11 @@
           .eq("auth_user_id", currentUser.id)
           .is("leave_date", null)
           .maybeSingle();
-        if (linkedError) throw linkedError;
+        diagnostic.stages.authUserIdQuery = linkedError ? "error" : "ok";
+        if (linkedError) { diagnostic.errors.push({ stage: "auth_user_id", message: linkedError.message }); throw linkedError; }
         directlyLinkedMember = linked || null;
+        diagnostic.stages.authUserIdMatches = linked ? 1 : 0;
+        if (linked) diagnostic.linkedMethod = "auth_user_id";
 
         // Ältere Mitgliedsdatensätze besitzen teilweise noch keine auth_user_id.
         // In diesem Fall darf ausschließlich ein eindeutiger E-Mail-Treffer
@@ -70,15 +92,29 @@
             .eq("email", String(currentUser.email).trim())
             .is("leave_date", null)
             .maybeSingle();
-          if (emailError) throw emailError;
+          diagnostic.stages.emailQuery = emailError ? "error" : "ok";
+          if (emailError) { diagnostic.errors.push({ stage: "email", message: emailError.message }); throw emailError; }
+          diagnostic.stages.emailMatches = emailMatch ? 1 : 0;
           if (emailMatch &&
               (!emailMatch.auth_user_id || String(emailMatch.auth_user_id) === String(currentUser.id))) {
             directlyLinkedMember = emailMatch;
+            diagnostic.linkedMethod = "email";
+          } else if (emailMatch?.auth_user_id) {
+            diagnostic.stages.emailMatchRejected = "Datensatz ist bereits einem anderen Benutzerkonto zugeordnet";
           }
         }
       }
     }
-    await render();
+    diagnostic.linkedCount = getLinkedMembers().length;
+    diagnostic.stages.render = "started";
+    try {
+      await render();
+      diagnostic.stages.render = "ok";
+    } catch (error) {
+      diagnostic.stages.render = "error";
+      diagnostic.errors.push({ stage: "render", message: error?.message || String(error) });
+      throw error;
+    }
   }
 
   async function respond(eventId, memberId, status, button, reason = null) {
@@ -245,5 +281,14 @@
     });
   }
 
-  window.JUVIS_MEMBER_PORTAL_UI = { init, load, render };
+  window.JUVIS_MEMBER_PORTAL_UI = {
+    init, load, render,
+    getDiagnosticSnapshot: () => ({
+      ...diagnostic,
+      userAvailable: Boolean(getUser()?.id),
+      role: getRole() || "unbekannt",
+      cachedMembers: Array.isArray(getMembers()) ? getMembers().length : null,
+      linkedCount: getLinkedMembers().length
+    })
+  };
 })();
