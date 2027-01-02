@@ -165,6 +165,9 @@ $("navToggle").addEventListener("click", () => {
   eventRegistrations: []
 };
 
+  // Temporary cache identity diagnostics: compare the app cache with the loader cache.
+  window.JUVIS_APP_CACHE_DIAGNOSTICS = { cacheRef: cache, lastReset: null, renderSnapshots: [] };
+
   const labels = {
     home: "Übersicht",
     memberPortal: "Mein Bereich",
@@ -1027,6 +1030,11 @@ if (lastPage === "pushAdmin" && !canSendPush()) {
         await window.JUVIS_PAGER_UI?.respondFromNotification(pagerAlarmId, pagerAction);
       }
       const loadResult = await load();
+      window.JUVIS_APP_CACHE_DIAGNOSTICS && (window.JUVIS_APP_CACHE_DIAGNOSTICS.afterLoad = {
+        time: new Date().toISOString(), members: Array.isArray(cache.members) ? cache.members.length : String(cache.members),
+        awards: Array.isArray(cache.awards) ? cache.awards.length : String(cache.awards),
+        cacheRef: cache
+      });
       if (!loadResult?.success) {
         console.warn("JF DIGITAL: Zentrale Datenladung mit Fehlern abgeschlossen.", loadResult?.failures || []);
       }
@@ -1035,6 +1043,10 @@ if (lastPage === "pushAdmin" && !canSendPush()) {
       // Nach dem Einblenden der App-Ansicht alle datenabhängigen Oberflächen
       // nochmals aus dem vollständig geladenen gemeinsamen Cache aufbauen.
       render();
+      window.JUVIS_APP_CACHE_DIAGNOSTICS && (window.JUVIS_APP_CACHE_DIAGNOSTICS.afterRender = {
+        time: new Date().toISOString(), members: Array.isArray(cache.members) ? cache.members.length : String(cache.members),
+        awards: Array.isArray(cache.awards) ? cache.awards.length : String(cache.awards)
+      });
 
       const dataStatus = window.JUVIS_DATA_DIAGNOSTICS;
       if (dataStatus) {
@@ -1081,6 +1093,9 @@ if (lastPage === "pushAdmin" && !canSendPush()) {
     profile = null;
     cache.members = [];
     cache.events = [];
+    if (window.JUVIS_APP_CACHE_DIAGNOSTICS) {
+      window.JUVIS_APP_CACHE_DIAGNOSTICS.lastReset = { time: new Date().toISOString(), reason: "signedOut", stack: new Error().stack };
+    }
     cache.exercises = [];
     cache.clothing = [];
     cache.docs = [];
