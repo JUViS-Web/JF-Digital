@@ -18,7 +18,7 @@ const catalog=[
  {id:"latestMessages",label:"Neueste Nachrichten",description:"Aktuelle Mitteilungen",page:"messages",permission:()=>canPage("messages"),panel:true}
 ];
 const available=()=>catalog.filter(w=>{try{return w.permission();}catch{return false;}});
-function defaults(){const ids=available().map(w=>w.id);const wanted=personalRoles.includes(role())?["myServices","nextServices","latestMessages"]:["members","nextServices","clothing","awards","documents","serviceGroups","corrections","latestMessages"];return wanted.filter(id=>ids.includes(id));}
+function defaults(){const ids=available().map(w=>w.id);const wanted=personalRoles.includes(role())?["myServices","nextServices","latestMessages"]:["members","nextServices","clothing","awards","documents","serviceGroups","corrections","latestMessages"];const standard=wanted.filter(id=>ids.includes(id));return standard.length?standard:ids.slice(0,3);}
 function tile(label,value,page,hint=""){return '<button type="button" class="dashboard-stat" data-dashboard-page="'+esc(page)+'"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong>'+(hint?'<small>'+esc(hint)+'</small>':"")+'</button>';}
 function renderStats(items){const root=$("dashboardStats");if(!root)return;root.innerHTML=items.join("");root.classList.toggle("hidden",!items.length);root.querySelectorAll("[data-dashboard-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.dashboardPage)));}
 function future(){const now=Date.now();return (cache().events||[]).filter(e=>e.starts_at&&new Date(e.starts_at).getTime()>=now&&!e.cancelled_at&&e.calendar_category!=="event").sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at)).slice(0,5);}
@@ -117,23 +117,33 @@ document.addEventListener("click",event=>{
  event.preventDefault();
  toggleCustomizer();
 });
+function saveWidgets(){
+ const save=$("dashboardSaveWidgets"),panel=$("dashboardCustomizer"),u=user();
+ if(!save)return;
+ if(!u){console.warn("Dashboard-Einstellungen: kein angemeldeter Benutzer.");return;}
+ const allowed=new Set(available().map(w=>w.id));const widgets=selected.filter(id=>allowed.has(id));
+ save.disabled=true;
+ db().from("dashboard_preferences").upsert({user_id:u.id,widgets},{onConflict:"user_id"})
+  .then(({error})=>{if(error)throw error;selected=widgets;panel?.classList.add("hidden");return render();})
+  .catch(error=>{console.error("Dashboard konnte nicht gespeichert werden:",error);alert("Dashboard konnte nicht gespeichert werden: "+error.message);})
+  .finally(()=>{save.disabled=false;});
+}
 function bind(){
- const panel=$("dashboardCustomizer"),save=$("dashboardSaveWidgets"),reset=$("dashboardResetWidgets"),close=$("dashboardCancelWidgets");
- close?.addEventListener("click",()=>panel?.classList.add("hidden"));
- $("dashboardWidgetOptions")?.addEventListener("change",e=>{const input=e.target.closest("[data-dashboard-widget]");if(!input)return;const id=input.dataset.dashboardWidget;selected=input.checked?[...new Set([...selected,id])]:selected.filter(x=>x!==id);});
- save?.addEventListener("click",async()=>{
-  const u=user();if(!u)return;
-  const allowed=new Set(available().map(w=>w.id));const widgets=selected.filter(id=>allowed.has(id));
-  save.disabled=true;
-  try{
-   const {error}=await db().from("dashboard_preferences").upsert({user_id:u.id,widgets},{onConflict:"user_id"});
-   if(error)throw error;
-   selected=widgets;panel?.classList.add("hidden");await render();
-  }catch(error){alert("Dashboard konnte nicht gespeichert werden: "+error.message);}
-  finally{save.disabled=false;}
+ // Delegierte Ereignisse funktionieren auch dann, wenn die Modulinitialisierung
+ // nach dem Laden der Seite an anderer Stelle fehlschlägt.
+ document.addEventListener("click",event=>{
+  const target=event.target?.closest?.("button");
+  if(!target)return;
+  if(target.id==="dashboardCancelWidgets"){event.preventDefault();$("dashboardCustomizer")?.classList.add("hidden");}
+  if(target.id==="dashboardSaveWidgets"){event.preventDefault();saveWidgets();}
+  if(target.id==="dashboardResetWidgets"){event.preventDefault();selected=defaults();renderCustomizer();}
+  if(target.id==="dashboardOpenEvents"){event.preventDefault();go("events");}
  });
- reset?.addEventListener("click",()=>{selected=defaults();renderCustomizer();});
- $("dashboardOpenEvents")?.addEventListener("click",()=>go("events"));
+ $("dashboardWidgetOptions")?.addEventListener("change",event=>{
+  const input=event.target.closest("[data-dashboard-widget]");if(!input)return;
+  const id=input.dataset.dashboardWidget;
+  selected=input.checked?[...new Set([...selected,id])]:selected.filter(x=>x!==id);
+ });
 }
 function init(o={}){db=o.getSupabase||db;role=o.getRole||role;user=o.getUser||user;cache=o.getCache||cache;go=o.showPage||go;canPage=o.canAccessPage||canPage;hasPerm=o.hasPermission||hasPerm;bind();}
 window.JUVIS_DASHBOARD_UI={init,render};
