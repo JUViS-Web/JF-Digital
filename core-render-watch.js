@@ -59,8 +59,16 @@
       })(),
       moduleAvailability: Object.fromEntries(Object.entries(modules).map(([name, config]) => {
         const object = window[config.object];
-        return [name, { exists: Boolean(object), methods: Object.fromEntries(config.methods.map(method => [method, typeof object?.[method] === "function"])) }];
+        return [name, {
+          exists: Boolean(object),
+          methods: Object.fromEntries(config.methods.map(method => [method, typeof object?.[method] === "function"])),
+          debug: typeof object?.getDiagnosticSnapshot === "function" ? object.getDiagnosticSnapshot() : null
+        }];
       })),
+      pageAccess: {
+        pages: window.JUVIS_PAGE_ACCESS_DIAGNOSTICS?.pages?.() || null,
+        lastAttempt: window.JUVIS_PAGE_ACCESS_DIAGNOSTICS?.lastAttempt || null
+      },
       rendered: {
         members: count("#memberList [data-open-member], #formerMemberList [data-open-member]"),
         awards: count("#awardList .entry"),
