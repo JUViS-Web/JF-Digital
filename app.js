@@ -926,6 +926,14 @@ window.JUVIS_SERVICE_BOOK_UI.bindBackButton(showPage);
         return;
       }
       profile = data;
+      // Temporary diagnosis: verify which organization the authenticated profile resolves to.
+      window.JUVIS_SESSION_DIAGNOSTICS = {
+        profileOrganizationId: String(data.organization_id || ""),
+        profileRole: String(data.role || ""),
+        profileActive: data.is_active !== false,
+        authProfileMatch: String(data.id || "") === String(authUser.id || ""),
+        checkedAt: new Date().toISOString()
+      };
       // Rollenrechte werden zentral in JF Manager gepflegt und hier übernommen.
       try {
         const { data: configuredPermissions, error: permissionError } = await sb
