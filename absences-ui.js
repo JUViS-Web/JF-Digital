@@ -48,7 +48,7 @@
     list.textContent = "Deine Fehlzeiten werden geladen …";
     const [attendanceResult, registrationResult] = await Promise.all([
       getSupabase().from("attendance").select("*")
-        .in("member_id", memberIds).eq("status", "absent"),
+        .in("member_id", memberIds).in("status", ["absent", "excused"]),
       getSupabase().from("event_registrations").select("*")
         .in("member_id", memberIds).eq("status", "declined")
     ]);
@@ -73,8 +73,8 @@
       rows.set(key, {
         ...existing,
         ...item,
-        absenceStatus: "Als abwesend erfasst",
-        absenceReason: item.excuse_reason || existing.absenceReason || "Noch kein Grund hinterlegt",
+        absenceStatus: item.status === "excused" ? "Entschuldigt abwesend" : "Als abwesend erfasst",
+        absenceReason: item.excuse_reason || existing.absenceReason || (item.status === "excused" ? "Entschuldigt" : "Noch kein Grund hinterlegt"),
         absenceDate: item.created_at || existing.absenceDate
       });
     });
@@ -149,13 +149,15 @@
     counts[status] = (counts[status] || 0) + 1;
     return counts;
   }, {});
-  const absentRows = attendance.filter(item => String(item.status || "").toLowerCase() === "absent");
+  const absentRows = attendance.filter(item => ["absent", "excused"].includes(String(item.status || "").toLowerCase()));
   lastRenderSnapshot = {
     at: new Date().toISOString(),
     attendanceIsArray: Array.isArray(attendance),
     attendanceCount: attendance.length,
     statusCounts,
     absentCount: absentRows.length,
+    unexcusedCount: absentRows.filter(item => String(item.status || "").toLowerCase() === "absent").length,
+    excusedCount: absentRows.filter(item => String(item.status || "").toLowerCase() === "excused").length,
     memberCount: getMembers().length,
     eventCount: getEvents().length,
     canManage: Boolean(canManage())
@@ -169,7 +171,8 @@
       first_name: member?.first_name || "Unbekannt",
       last_name: member?.last_name || "Mitglied",
       event_title: event?.title || "Dienst",
-      event_date: event?.starts_at || item.created_at
+      event_date: event?.starts_at || item.created_at,
+      absence_status: String(item.status || "").toLowerCase()
     };
   });
 
@@ -201,7 +204,7 @@
   }
 
   const unexcused = absences.filter(item =>
-    !item.excuse_reason || item.excuse_reason === "Unentschuldigt"
+    item.absence_status !== "excused" && (!item.excuse_reason || item.excuse_reason === "Unentschuldigt")
   ).length;
 
   summary.innerHTML = `
@@ -212,8 +215,8 @@
   `;
 
     list.innerHTML = absences.map(item => {
-    const reason = item.excuse_reason || "Unentschuldigt";
-    const isUnexcused = reason === "Unentschuldigt";
+    const reason = item.excuse_reason || (item.absence_status === "excused" ? "Entschuldigt" : "Unentschuldigt");
+    const isUnexcused = item.absence_status !== "excused" && reason === "Unentschuldigt";
 
     return `
       <div class="entry">
