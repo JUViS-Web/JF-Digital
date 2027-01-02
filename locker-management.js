@@ -30,13 +30,15 @@
   async function load() {
     if (!canManage()) return;
     const status = $("lockerManagementStatus");
-    if (status) status.textContent = "Spinde und Bewegungen werden geladen …";
+    if (status) status.textContent = "Spinde und Zuordnungen werden geladen …";
     const supabase = getSupabase();
-    if (!supabase) {
-      if (status) status.textContent = "Datenbankverbindung ist noch nicht verfügbar.";
+    if (!supabase || typeof supabase.from !== "function") {
+      if (status) status.textContent = "Datenbankverbindung ist noch nicht verfügbar. Bitte erneut anmelden.";
       return;
     }
 
+    // Die drei Datenquellen werden unabhängig behandelt. Ein fehlender oder
+    // gesperrter Bewegungsverlauf darf die eigentliche Spindliste nicht blockieren.
     const [lockerResult, clothingResult, movementResult] = await Promise.all([
       supabase.from("lockers").select("*").order("locker_number", { ascending: true }),
       supabase.from("clothing").select("id,item,size,member_id,locker_number,qr_code,status"),
@@ -46,18 +48,36 @@
         .limit(80)
     ]);
 
-    const firstError = lockerResult.error || clothingResult.error || movementResult.error;
-    if (firstError) {
-      if (status) status.textContent = "Laden fehlgeschlagen: " + firstError.message;
-      return;
+    const errors = [];
+    if (lockerResult.error) errors.push("Spinde: " + lockerResult.error.message);
+    if (clothingResult.error) errors.push("Kleidungszuordnungen: " + clothingResult.error.message);
+    if (movementResult.error) errors.push("Bewegungsverlauf: " + movementResult.error.message);
+
+    lockers = lockerResult.error ? [] : (lockerResult.data || []);
+    lockers.sort((a, b) => String(a.locker_number).localeCompare(String(b.locker_number), "de", { numeric: true }));
+    clothing = clothingResult.error ? [] : (clothingResult.data || []);
+    movements = movementResult.error ? [] : (movementResult.data || []);
+
+    try {
+      render();
+    } catch (error) {
+      errors.push("Darstellung: " + (error?.message || String(error)));
+      console.error("JF DIGITAL – Spindverwaltung Darstellung:", error);
     }
 
-    lockers = lockerResult.data || [];
-    lockers.sort((a, b) => String(a.locker_number).localeCompare(String(b.locker_number), "de", { numeric: true }));
-    clothing = clothingResult.data || [];
-    movements = movementResult.data || [];
-    render();
-    if (status) status.textContent = lockers.length + " Spinde · " + clothing.length + " Kleidungsstücke · " + movements.length + " Bewegungen im Verlauf";
+    if (status) {
+      status.textContent = [
+        lockers.length + " Spinde",
+        clothing.length + " Kleidungsstücke",
+        movements.length + " Bewegungen im Verlauf",
+        ...errors
+      ].join(" · ") + (errors.length ? " — Teilansicht; bitte Tabellen-/RLS-Rechte prüfen." : "");
+    }
+    window.JUVIS_LOCKER_DIAGNOSTICS = {
+      checkedAt: new Date().toISOString(),
+      counts: { lockers: lockers.length, clothing: clothing.length, movements: movements.length },
+      errors
+    };
   }
 
   function render() {
