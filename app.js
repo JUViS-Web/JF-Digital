@@ -566,10 +566,6 @@ $("navToggle").addEventListener("click", () => {
           return [];
         }
       });
-      window.JUVIS_DOCUMENTS_UI?.diagnose?.().catch(error => {
-        console.error("Dokumente & Links:", error);
-        msg("Dokumente & Links konnten nicht geprüft werden: " + (error?.message || String(error)));
-      });
     }
 
     if (page === "supportAdmin") {
