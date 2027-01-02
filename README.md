@@ -1,7 +1,5 @@
 # JF Digital – Jugendfeuerwehr-Verwaltung
 
-Wir bieten das volle Programm, alles was die Jugendfeuerwehr braucht. Kontakt: luca.schnieder@icloud.com
-
 ## Web-Link
 https://juvis-web.github.io/JF-Digital/
 
