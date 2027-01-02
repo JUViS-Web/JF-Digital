@@ -1232,7 +1232,9 @@ window.JUVIS_DATA_LOADER.init({
 
   // Supabase erst starten, wenn der gemeinsame Anwendungscache und der
   // Datenloader verbunden sind. Nachgelagerte UI-Module blockieren den Login nicht.
-  boot();
+  // Erst starten, nachdem die synchronen UI-Module vollständig initialisiert sind.
+  // Der Timer bleibt auch dann aktiv, wenn ein optionales Modul davor einen Fehler wirft.
+  setTimeout(() => boot(), 0);
 
   // Formulare
   window.JUVIS_MEMBER_UI.init({
