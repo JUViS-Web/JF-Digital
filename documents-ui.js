@@ -39,7 +39,7 @@
       }
       return parsed.href;
     }
-    const path = raw.slice("storage://".length).replace(/^\\/+/, "");
+    const path = raw.slice("storage://".length).replace(/^\/+/, "");
     const client = getSupabase();
     if (!client?.storage) throw new Error("Supabase-Dateispeicher ist nicht verfügbar.");
     const { data, error } = await client.storage.from(bucketName).createSignedUrl(path, 300);
