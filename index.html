@@ -18,7 +18,6 @@
 <link rel="stylesheet" href="messenger.css?v=chat-create-modal-20270101-1">
 <link rel="stylesheet" href="design.css?v=calendar-detail-20261212-1">
 <link rel="stylesheet" href="jf-dialogs.css?v=top-layer-20261212-1">
-<link rel="stylesheet" href="support-admin.css">
 <link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="pager.css?v=pager-20261207-1">
 <link rel="stylesheet" href="dienstgruppen.css?v=service-groups-20261205-5">
@@ -51,7 +50,6 @@
   Konten erhalten zunächst die Rolle „Mitglied“. Weitere Rollen
   müssen durch eine autorisierte Administration vergeben werden.
 </p>
-  <p class="support-entry"><a href="https://juvis-web.github.io/JF-Center/melden.html">Support &amp; Ticketstatus</a></p>
  </div>
 </div>
   
@@ -64,7 +62,6 @@
         JUVIS wird aufgrund von geplanten Update-Arbeiten vom 30.11.2026 bis zum 18.12.2026 nicht erreichbar sein.
       </p>
       <p class="maintenance-dates" id="maintenanceDates"></p>
-      <p class="support-entry"><a href="https://juvis-web.github.io/JF-Center/melden.html">Support erreichen / Ticketstatus prüfen</a></p>
     </div>
   </div>
 </div>
@@ -88,9 +85,6 @@
     <button data-page="lockerManagement" id="lockerManagementNav"><span class="nav-icon">▣</span><span class="nav-label">Spindverwaltung</span></button>
     <button data-page="docs"><span class="nav-icon">▤</span><span class="nav-label">Dokumente & Links</span></button>
     <button data-page="scanner"><span class="nav-icon">▥</span><span class="nav-label">Barcode-Scanner</span></button>
-    <button data-page="supportAdmin" id="supportAdminNav" class="hidden"><span class="nav-icon">?</span><span class="nav-label">Support-Tickets</span></button>
-    <a href="https://juvis-web.github.io/JF-Center/melden.html" class="support-nav-link" target="_blank" rel="noopener" aria-label="Supportanfrage oder Problem melden"><span class="nav-icon">＋</span><span class="nav-label">Support melden</span></a>
-    <a href="https://juvis-web.github.io/JF-Center/track-ticket.html" class="support-nav-link" target="_blank" rel="noopener" aria-label="Supportticket verfolgen"><span class="nav-icon">↗</span><span class="nav-label">Ticket verfolgen</span></a>
     <button data-page="settings" id="settingsNav"><span class="nav-icon">⚙</span><span class="nav-label">Einstellungen</span></button>
     <button data-page="admin" id="adminNav" class="hidden"><span class="nav-icon">⚙</span><span class="nav-label">Administration</span></button>
     <button data-page="pushAdmin" id="pushAdminNav" class="hidden"><span class="nav-icon">◉</span><span class="nav-label">Mitteilungen senden</span></button>
@@ -922,31 +916,6 @@
   </div>
 </section>
 
-<section id="supportAdmin" class="page hidden">
-  <div class="panel">
-    <h2>Support-Tickets</h2>
-    <p class="muted">Öffentliche Supportanfragen verwalten, beantworten und intern dokumentieren.</p>
-    <div class="support-admin-top">
-      <label for="supportAdminFilter">Statusfilter</label>
-      <select id="supportAdminFilter">
-        <option value="">Alle Tickets</option>
-        <option value="eingegangen">Eingegangen</option>
-        <option value="offen">Offen</option>
-        <option value="in_bearbeitung">In Bearbeitung</option>
-        <option value="rueckfrage">Rückfrage</option>
-        <option value="geloest">Gelöst</option>
-      </select>
-      <button type="button" id="supportAdminArchiveToggle" class="secondary" aria-pressed="false">Archiv geschlossener Tickets</button>
-      <button type="button" id="supportAdminRefresh" class="secondary">Aktualisieren</button>
-      <span id="supportAdminStatusText" class="muted" role="status" aria-live="polite"></span>
-    </div>
-    <div class="support-admin-grid">
-      <div class="support-admin-list" id="supportAdminList"><p class="muted">Tickets werden geladen …</p></div>
-      <div class="support-admin-detail" id="supportAdminDetail"><p class="muted">Wähle links ein Ticket aus.</p></div>
-    </div>
-  </div>
-</section>
-
 <section id="admin" class="page hidden">
   <div class="panel">
     <h2>Benutzerverwaltung</h2>
@@ -1161,13 +1130,6 @@
       <label class="settings-option"><input type="checkbox" data-setting-category="attendance_changed"><span>Änderung des Anwesenheitsstatus</span></label>
     </div>
     <div class="settings-group">
-      <h3>Tickets und Support</h3>
-      <label class="settings-option"><input type="checkbox" data-setting-category="tickets_new"><span>Neues Support-Ticket eingegangen</span></label>
-      <label class="settings-option"><input type="checkbox" data-setting-category="tickets_assigned"><span>Neue Ticketzuweisung</span></label>
-      <label class="settings-option"><input type="checkbox" data-setting-category="tickets_status"><span>Statusänderung eines Tickets</span></label>
-      <label class="settings-option"><input type="checkbox" data-setting-category="tickets_reply"><span>Neue Antwort auf ein Ticket</span></label>
-    </div>
-    <div class="settings-group">
       <h3>Chat</h3>
       <label class="settings-option"><input type="checkbox" data-setting-category="chat_new"><span>Neue Chatnachrichten</span></label>
     </div>
@@ -1243,7 +1205,7 @@
 </section>
  </main></div>
 <nav id="mobileTabbar" class="mobile-tabbar" aria-label="Hauptnavigation"></nav>
-<div class="foot">JF DIGITAL · 202 Nutzer · <a href="https://juvis-web.github.io/JF-Center/melden.html" target="_blank" rel="noopener">Support melden</a> · <a href="https://juvis-web.github.io/JF-Center/track-ticket.html" target="_blank" rel="noopener">Ticket verfolgen</a></div>
+<div class="foot">JF DIGITAL · 202 Nutzer</div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -1295,7 +1257,6 @@
 <script src="calendar-subscription.js?v=20261212-1"></script>
 <script src="push-admin-ui.js?v=digital-forms-20261208-1"></script>
 <script src="pager-ui.js?v=pager-20261207-1"></script>
-<script src="support-admin-ui.js?v=smooth-tickets-20270101-2"></script>
 <script src="app.js?v=locker-docs-live-init-20270102-17"></script>
 <script src="locker-inspection.js?v=auth-events-20261212-1"></script>
 <script src="clothing-reports.js?v=clothing-reasons-20261214-1"></script>
