@@ -75,7 +75,13 @@ async function render(){
  if(loading)return;loading=true;
  try{
   await loadPreference();
-  const c=cache(),active=(c.members||[]).filter(m=>m.membership_status==="active"&&!m.leave_date).length,total=(c.members||[]).length;
+  const c=cache();
+  let memberRows=Array.isArray(c.members)?c.members:[];
+  if(selected.includes("members")&&!memberRows.length){
+   try{const {data,error}=await db().from("members").select("id,membership_status,leave_date");if(error)throw error;memberRows=data||[];}
+   catch(error){console.warn("Dashboard – Mitgliederzahl:",error);}
+  }
+  const active=memberRows.filter(m=>m.membership_status==="active"&&!m.leave_date).length,total=memberRows.length;
   const widgets=available().filter(w=>selected.includes(w.id));
   const stats=[];
   for(const w of widgets){
