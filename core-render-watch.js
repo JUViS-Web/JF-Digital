@@ -47,9 +47,20 @@
       dataLoad: {
         loadedAt: data.loadedAt || null,
         clientReady: data.clientReady ?? null,
+        cacheIdentity: data.cacheIdentity || null,
         counts: data.counts || null,
         failures: data.failures || []
       },
+      appCache: (() => {
+        const cache = window.JUVIS_APP_CACHE_DIAGNOSTICS?.cacheRef || {};
+        return Object.fromEntries(["members","awards","serviceGroups","serviceGroupMembers","clothing","attendance","events"].map(key => [
+          key, Array.isArray(cache[key]) ? cache[key].length : (cache[key] == null ? String(cache[key]) : typeof cache[key])
+        ]));
+      })(),
+      moduleAvailability: Object.fromEntries(Object.entries(modules).map(([name, config]) => {
+        const object = window[config.object];
+        return [name, { exists: Boolean(object), methods: Object.fromEntries(config.methods.map(method => [method, typeof object?.[method] === "function"])) }];
+      })),
       rendered: {
         members: count("#memberList [data-open-member], #formerMemberList [data-open-member]"),
         awards: count("#awardList .entry"),
