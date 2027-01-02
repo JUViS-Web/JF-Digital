@@ -187,7 +187,6 @@ $("navToggle").addEventListener("click", () => {
     pushAdmin: "Mitteilungen senden",
     pager: "Pager",
     settings: "Einstellungen",
-    supportAdmin: "Support-Tickets"
   };
 
   window.addEventListener("error", e => {
@@ -334,7 +333,6 @@ $("navToggle").addEventListener("click", () => {
       admin: isAdmin(),
       pushAdmin: canSendPush(),
       pager: hasPermission("pager.respond") || hasPermission("pager.create"),
-      supportAdmin: isAdmin()
     };
     return Boolean(rules[page]);
   }
@@ -357,7 +355,6 @@ $("navToggle").addEventListener("click", () => {
     if (addEventButton) addEventButton.hidden = !hasPermission("events.create");
     $("adminNav")?.classList.toggle("hidden", !canAccessPage("admin"));
     $("pushAdminNav")?.classList.toggle("hidden", !canAccessPage("pushAdmin"));
-    $("supportAdminNav")?.classList.toggle("hidden", !canAccessPage("supportAdmin"));
     renderSidebarIcons();
     renderMobileNavigation();
   }
@@ -380,13 +377,11 @@ $("navToggle").addEventListener("click", () => {
     docs: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
     scanner: '<path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M4 12h16M8 9v6M12 9v6M16 9v6"/>',
     lockerManagement: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M15 8h.01M15 16h.01"/>',
-    supportAdmin: '<path d="M4 18v-3a8 8 0 0 1 16 0v3"/><path d="M4 18h3v-5H4zM17 13h3v5h-3z"/><path d="M12 21h2"/>',
     admin: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/>',
     pushAdmin: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
     pager: '<path d="M12 3a7 7 0 0 0-7 7v4l-2 3h18l-2-3v-4a7 7 0 0 0-7-7Z"/><path d="M9 21h6M12 7v4M12 14h.01"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/>',
     logout: '<path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/>',
-    publicSupport: '<path d="M14 3h7v7M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
     more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
   };
 
@@ -407,8 +402,6 @@ $("navToggle").addEventListener("click", () => {
       if (!slot) return;
       slot.replaceChildren(createNavigationIcon(page));
     });
-    const supportLink = document.querySelector("#nav .support-nav-link .nav-icon");
-    if (supportLink) supportLink.replaceChildren(createNavigationIcon("publicSupport"));
     const logoutIcon = document.querySelector("#nav #logout .nav-icon");
     if (logoutIcon) logoutIcon.replaceChildren(createNavigationIcon("logout"));
   }
@@ -424,7 +417,7 @@ $("navToggle").addEventListener("click", () => {
       primaryPages = [
         { page: "home", label: "Übersicht" },
         { page: "events", label: "Plan" },
-        { page: "supportAdmin", label: "Support" }
+        { page: "messages", label: "Mitteilungen" }
       ];
     } else if (["jf_wart", "jf_stellvertreter", "betreuer"].includes(currentRole)) {
       primaryPages = [
@@ -566,10 +559,6 @@ $("navToggle").addEventListener("click", () => {
           return [];
         }
       });
-    }
-
-    if (page === "supportAdmin") {
-      window.JUVIS_SUPPORT_ADMIN_UI?.load();
     }
 
     if (page === "pushAdmin" && !canSendPush()) {
