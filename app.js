@@ -537,7 +537,39 @@ $("navToggle").addEventListener("click", () => {
     }
 
     if (page === "lockerManagement") {
-      window.JUVIS_LOCKER_MANAGEMENT_UI?.load().catch(error => msg("Spindverwaltung konnte nicht geladen werden: " + error.message));
+      window.JUVIS_LOCKER_MANAGEMENT_UI?.init({
+        getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
+        getUserId: () => user?.id,
+        getMembers: () => cache.members,
+        canManage: () => role() === "admin" || hasPermission("lockers.create") || hasPermission("lockers.update"),
+        escapeHtml: esc,
+        showMessage: msg
+      });
+      window.JUVIS_LOCKER_MANAGEMENT_UI?.load().catch(error => {
+        console.error("Spindverwaltung:", error);
+        msg("Spindverwaltung konnte nicht geladen werden: " + (error?.message || String(error)));
+      });
+    }
+
+    if (page === "docs") {
+      window.JUVIS_DOCUMENTS_UI?.init({
+        getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
+        getDocuments: () => cache.docs,
+        escapeHtml: esc,
+        makeRemoveButton: removeButton,
+        saveRecord: add,
+        canUpload: () => role() === "admin" || hasPermission("documents.upload"),
+        getAllowedAudiences: () => {
+          if (role() === "admin" || hasPermission("documents.update")) return ["staff","members","guardians","all"];
+          if (role() === "betreuer") return ["staff","members"];
+          if (["jugendsprecher","stv_jugendsprecher"].includes(role())) return ["members"];
+          return [];
+        }
+      });
+      window.JUVIS_DOCUMENTS_UI?.diagnose?.().catch(error => {
+        console.error("Dokumente & Links:", error);
+        msg("Dokumente & Links konnten nicht geprüft werden: " + (error?.message || String(error)));
+      });
     }
 
     if (page === "supportAdmin") {
