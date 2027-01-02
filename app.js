@@ -1514,6 +1514,8 @@ window.JUVIS_DASHBOARD_UI.init({
   getRole: role,
   getUser: () => user,
   getCache: () => cache,
+  canAccessPage,
+  hasPermission,
   showPage
 });
 
