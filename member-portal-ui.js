@@ -42,15 +42,26 @@
     diagnostic.linkedMethod = null;
     diagnostic.linkedCount = 0;
     const client = getSupabase();
-    const currentUser = getUser();
+    let currentUser = getUser();
     diagnostic.stages = {
-      userAvailable: Boolean(currentUser?.id),
+      userAvailableFromApp: Boolean(currentUser?.id),
       supabaseAvailable: Boolean(client && typeof client.from === "function"),
       role: getRole() || "unbekannt",
       cachedMembers: Array.isArray(getMembers()) ? getMembers().length : null
     };
-    if (!currentUser?.id) throw new Error("Kein angemeldetes Benutzerkonto verfügbar.");
     if (!client || typeof client.from !== "function") throw new Error("Supabase-Client ist nicht verfügbar.");
+    if (!currentUser?.id && client.auth?.getUser) {
+      const authResult = await client.auth.getUser();
+      if (authResult.error) {
+        diagnostic.errors.push({ stage: "auth_get_user", message: authResult.error.message });
+        throw authResult.error;
+      }
+      currentUser = authResult.data?.user || null;
+      diagnostic.stages.userRecoveredFromSupabase = Boolean(currentUser?.id);
+    }
+    diagnostic.stages.userAvailable = Boolean(currentUser?.id);
+    diagnostic.stages.supabaseAvailable = true;
+    if (!currentUser?.id) throw new Error("Kein angemeldetes Benutzerkonto verfügbar (weder App-Sitzung noch Supabase auth.getUser).");
     if (getRole() === "erziehungsberechtigte") {
       const { data, error } = await getSupabase()
         .from("guardian_member_links")
