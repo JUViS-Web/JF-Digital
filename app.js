@@ -902,6 +902,7 @@ async function renderAbsences() {
 window.JUVIS_ABSENCES_UI.init({
   getMembers: () => cache.members,
   getEvents: () => cache.events,
+  getAttendance: () => cache.attendance,
   getSupabase: () => sb || window.JUVIS_SUPABASE_CLIENT || null,
   getUser: () => user,
   getRole: role,
