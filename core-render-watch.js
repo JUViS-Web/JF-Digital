@@ -21,7 +21,7 @@
     return {
       exists: true,
       children: el.children?.length || 0,
-      text: (el.innerText || el.textContent || "").trim().replace(/\\s+/g, " ").slice(0, 220)
+      text: (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 220)
     };
   }
   function count(selector) {
@@ -129,10 +129,10 @@
     if (!output) return;
     const data = snapshot();
     output.textContent =
-      "Ansicht: " + data.page + "\\n" +
-      "Dienstgruppen: " + data.rendered.serviceGroups + " | Chat: " + data.rendered.chatConversations + " | Mitteilungen: " + data.rendered.messages + "\\n" +
-      "Umfragen: " + data.rendered.polls + " | Fehlzeiten: " + data.rendered.absences + " | Bekleidung: " + data.rendered.clothing + "\\n" +
-      "Letzte Datenladung: " + (data.dataLoad.loadedAt || "noch keine") + "\\n" +
+      "Ansicht: " + data.page + "\n" +
+      "Dienstgruppen: " + data.rendered.serviceGroups + " | Chat: " + data.rendered.chatConversations + " | Mitteilungen: " + data.rendered.messages + "\n" +
+      "Umfragen: " + data.rendered.polls + " | Fehlzeiten: " + data.rendered.absences + " | Bekleidung: " + data.rendered.clothing + "\n" +
+      "Letzte Datenladung: " + (data.dataLoad.loadedAt || "noch keine") + "\n" +
       "Fehler erfasst: " + Object.values(data.modules).reduce((sum, item) => sum + item.errors.length, 0);
   }
   function mount() {
@@ -141,7 +141,7 @@
     panel.id = "juvisCoreRenderWatch";
     panel.style.cssText = "position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;width:min(410px,calc(100vw - 24px));padding:12px;border:1px solid #9aa4b2;border-radius:14px;background:Canvas;color:CanvasText;box-shadow:0 8px 32px #0003;font:12px/1.45 system-ui;display:none";
     const heading = document.createElement("strong");
-    heading.textContent = "JF DIGITAL – Moduld diagnose";
+    heading.textContent = "JF DIGITAL – Moduldiagnose";
     const close = document.createElement("button");
     close.type = "button";
     close.textContent = "Schließen";
